@@ -1,0 +1,70 @@
+// Автотест 2.4: деревья папок. Нужен локальный сервер на :8765.
+// Автотест 2.4: два дерева папок — базовая папка (общая/своя), раскрытие, выбор A и B щелчком, ⟳, запоминание.
+const { chromium } = require('playwright');
+let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 1000 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear());
+  await p.evaluate(async () => { await new Promise(r => { const q = indexedDB.deleteDatabase('sravnenie-papok-v0'); q.onsuccess = q.onerror = q.onblocked = r; });
+    const root = await navigator.storage.getDirectory(); for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true }); });
+  await p.reload(); await p.waitForTimeout(300);
+  const setup = async () => p.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = async (d, path) => { for (const n of path.split('/')) d = await d.getDirectoryHandle(n, { create: true }); return d; };
+    const put = async (d, name, n) => { const f = await d.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(new Uint8Array(n)); await w.close(); };
+    const base = await dir(root, 'Блокираторы');
+    const pr = await dir(base, 'АЮИА.311-03 Шафа ГС');
+    await put(pr, 'Шафа.iam', 100); await put(await dir(pr, 'КД'), 'Шафа.idw', 50);
+    await dir(pr, 'OldVersions');
+    const pk = await dir(pr, 'Повідомлення/Повідомлення №26-2026 Б');
+    await put(pk, 'Шафа.iam', 90); await put(await dir(pk, 'PDF_DXF'), 'Шафа.pdf', 20);
+    await dir(base, 'АЮИА.311-02 Шафа ГС');
+    const bk = await dir(root, 'Бэкапы'); await dir(bk, '2026-11-30');
+    window.__dirs = { base, bk };
+    window.__next = 'base';
+    window.showDirectoryPicker = async () => window.__dirs[window.__next];
+  });
+  await setup();
+  const rowsOf = id => p.$$eval(`#tree-${id} .tn`, els => els.map(e => (e.classList.contains('sel') ? '*' : '') + e.querySelector('.tg').textContent + e.querySelector('.tname').textContent.replace('📁 ', '')));
+  console.log('Базовая папка и деревья');
+  check((await p.textContent('#tree-A .tbody')).includes('Выберите базовую папку'), 'без базовой папки — подсказка');
+  await p.click('#btnBase'); await p.waitForTimeout(400);
+  check((await p.textContent('#baseName')) === 'Блокираторы', 'базовая папка выбрана: «Блокираторы»');
+  let ra = await rowsOf('A'); console.log('       A:', ra.join(' | '));
+  check(JSON.stringify(ra) === JSON.stringify(['▾Блокираторы', '▸АЮИА.311-02 Шафа ГС', '▸АЮИА.311-03 Шафа ГС']), 'дерево A: базовая и её подпапки');
+  check(JSON.stringify(await rowsOf('B')) === JSON.stringify(ra), 'дерево B — та же общая базовая');
+  // раскрыть проект в A
+  await p.click('#tree-A .tn[data-p="АЮИА.311-03 Шафа ГС"] .tg'); await p.waitForTimeout(300);
+  ra = await rowsOf('A'); console.log('       A:', ra.join(' | '));
+  check(ra.includes('▸КД') && ra.includes('▸Повідомлення') && !ra.some(r => r.includes('OldVersions')), 'раскрытие: подпапки проекта, OldVersions скрыта (исключение)');
+  await p.click('#tree-A .tn[data-p="АЮИА.311-03 Шафа ГС"] .tname'); await p.waitForTimeout(300);
+  check((await p.textContent('#side-A [data-f="name"]')) === 'АЮИА.311-03 Шафа ГС' && (await rowsOf('A')).some(r => r.startsWith('*')), 'щелчок по папке — она стала A и подсвечена');
+  // B: пакет внутри проекта
+  await p.click('#tree-B .tn[data-p="АЮИА.311-03 Шафа ГС"] .tg'); await p.waitForTimeout(250);
+  await p.click('#tree-B .tn[data-p="АЮИА.311-03 Шафа ГС/Повідомлення"] .tg'); await p.waitForTimeout(250);
+  await p.click('#tree-B .tn[data-p="АЮИА.311-03 Шафа ГС/Повідомлення/Повідомлення №26-2026 Б"] .tname'); await p.waitForTimeout(400);
+  check((await p.textContent('#side-B [data-f="name"]')) === 'Повідомлення №26-2026 Б', 'в дереве B выбран пакет');
+  check((await p.textContent('#side-B [data-f="where"]')).startsWith('Лежит внутри A: Повідомлення/Повідомлення №26-2026 Б'), 'место B определено: внутри A');
+  await p.click('#btnCompare'); await p.waitForTimeout(1200);
+  const c = await p.evaluate(() => CMP.counts);
+  check(c.chg === 1 && c.same === 0 && c.new === 1, 'сравнение: Шафа.iam изменён (≠), Шафа.pdf только в B; копия пакета из A исключена: ' + JSON.stringify(c));
+  console.log('Своя базовая у дерева B, ⟳, запоминание');
+  await p.evaluate(() => { window.__next = 'bk'; });
+  await p.click('#tree-B [data-t="own"]'); await p.waitForTimeout(400);
+  check((await p.textContent('#tree-B .tsrc')) === 'своя: Бэкапы' && (await p.textContent('#tree-A .tsrc')) === 'общая: Блокираторы', 'у B своя базовая «Бэкапы», у A — общая');
+  check(JSON.stringify(await rowsOf('B')) === JSON.stringify(['▾Бэкапы', '▸2026-11-30']), 'дерево B показывает «Бэкапы»');
+  await p.evaluate(async () => { await window.__dirs.bk.getDirectoryHandle('2026-12-04', { create: true }); });
+  await p.click('#tree-B [data-t="ref"]'); await p.waitForTimeout(300);
+  check((await rowsOf('B')).includes('▸2026-12-04'), '⟳ показывает новую папку');
+  await p.click('#tree-B [data-t="shared"]'); await p.waitForTimeout(400);
+  check((await p.textContent('#tree-B .tsrc')) === 'общая: Блокираторы', '«общая» возвращает дерево B к общей базовой');
+  await p.reload(); await p.waitForTimeout(800);
+  ra = await rowsOf('A'); console.log('       после перезапуска A:', ra.join(' | '));
+  check((await p.textContent('#baseName')) === 'Блокираторы' && ra.includes('▸АЮИА.311-03 Шафа ГС'), 'после перезапуска базовая папка и дерево на месте');
+  await p.screenshot({ path: 'trees-pc.png' });
+  check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs : ''));
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true });
+  const m = await ctx.newPage(); await m.goto('http://localhost:8765/'); await m.waitForTimeout(300);
+  check(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'телефон: нет горизонтальной прокрутки');
+  await b.close(); console.log(fails ? 'ИТОГ: ошибок ' + fails : 'ИТОГ: все проверки пройдены'); process.exit(fails ? 1 : 0);
+})();

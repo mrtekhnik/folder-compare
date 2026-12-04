@@ -65,6 +65,20 @@ header .menu-btn{margin-left:auto;background:transparent;color:#fff;border-color
 .ddlist .muted{font-size:12px;white-space:nowrap}
 .where{font-size:12.5px;margin:2px 0 4px}
 .where.in{color:#1e3a8a}
+.trees{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.tcol{border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-width:0}
+.thead{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:#f9fafb;font-size:13px}
+.thead .tsrc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thead a{white-space:nowrap}
+.tbody{height:300px;overflow:auto;padding:4px 0;font-size:13px}
+.tn{display:flex;align-items:center;gap:4px;padding:3px 8px;white-space:nowrap}
+.tn:hover{background:#f3f4f6}
+.tn .tg{width:16px;flex:none;text-align:center;color:var(--muted);cursor:pointer;user-select:none}
+.tn .tname{cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.tn.sel{background:#dbeafe}
+.tn.sel .tname{font-weight:600}
+.tn .terr{color:#b91c1c;font-size:12px}
+.tmsg{padding:12px;color:var(--muted)}
 #treeDlg{position:fixed;inset:0;z-index:50;background:rgba(17,24,39,.35);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px}
 #treeDlg[hidden]{display:none}
 #treeDlg .box{background:#fff;border-radius:10px;width:min(640px,100%);max-height:calc(100vh - 120px);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -203,6 +217,9 @@ table.diag td.num{text-align:right}
   .vr.t .bn.none::before{content:"B · нет";font-style:italic}
   .hint{font-size:12.5px}
   .dragtxt{display:none}
+  .trees{grid-template-columns:1fr;gap:10px}
+  .tbody{height:240px}
+  .tn{padding:6px 8px}
   .vr.t .fold{display:none}
   .vr.t .n1{display:inline}
   .ddlist{min-width:260px;max-width:calc(100vw - 40px)}
@@ -284,6 +301,19 @@ table.diag td.num{text-align:right}
     </div>
   </details>
 
+  <details class="card" id="treesCard" open>
+    <summary>Дерево папок</summary>
+    <div class="row">
+      <span class="muted">Базовая папка:</span><span class="path" id="baseName">не выбрана</span>
+      <button class="small" id="btnBase">Выбрать базовую папку…</button>
+      <span class="hint" style="margin:0">выбирается один раз — дальше папки A и B выбираются в деревьях щелчком</span>
+    </div>
+    <div class="trees">
+      <div class="tcol" id="tree-A"><div class="thead"><b>A</b><span class="tsrc muted"></span><a href="#" data-t="own">своя базовая…</a><a href="#" data-t="shared" hidden>общая</a><button class="small" data-t="ref" title="Перечитать открытые папки">⟳</button></div><div class="tbody"></div></div>
+      <div class="tcol" id="tree-B"><div class="thead"><b>B</b><span class="tsrc muted"></span><a href="#" data-t="own">своя базовая…</a><a href="#" data-t="shared" hidden>общая</a><button class="small" data-t="ref" title="Перечитать открытые папки">⟳</button></div><div class="tbody"></div></div>
+    </div>
+  </details>
+
   <div class="card" id="resultsCard">
     <h2>Результат сравнения</h2>
     <div id="resMsg"></div>
@@ -320,9 +350,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.3', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.4', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.4': ['Два дерева папок над таблицей: A и B выбираются щелчком', 'Базовая папка — общая для обоих деревьев, у любого дерева можно задать свою', 'Кнопка ⟳ перечитывает открытые папки; последние выбранные папки раскрываются при запуске'],
   '2.3': ['Галочка «Без вложенных папок»: сравниваются только файлы в самих выбранных папках'],
   '2.2': ['«Выбрать папку…» — снова окно Chrome с запоминанием; у A и B одно общее место открытия окна', 'Окно Windows (полный список, без запоминания) — ссылкой под кнопками'],
   '2.1': ['«Выбрать папку…» читает папку всегда полностью (Chrome через прежнее окно иногда отдавал не все файлы)', 'Папка B внутри A определяется и по содержимому', 'Перетащенные папки запоминаются в «Недавних»'],
@@ -520,7 +551,7 @@ const SETTINGS_KEY = 'folder-compare-settings-v1';
 const settings = {
   conc: 8, mode: 'auto',
   size: true, date: true, tol: 2,
-  match: 'files', matchV: 2, hide: [], exclBinA: true, flat: false,
+  match: 'files', matchV: 2, hide: [], exclBinA: true, flat: false, treeSel: { A: null, B: null },
   ext: '',
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
   onlyDiff: false,
@@ -780,14 +811,16 @@ function refreshButtons() {
   document.getElementById('compareHint').textContent = ready ? '' : 'Выберите папки слева и справа.';
 }
 
+let TREE_PICK = null;   // путь в дереве, если папка выбрана в дереве
 function setHandle(s, h) {
-  s.handle = h; s.result = null; s.viaParent = null;
+  s.handle = h; s.result = null; s.viaParent = null; s.treePath = TREE_PICK;
   s.q('name').textContent = h.name;
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true;
   clearMsg(s);
   addRecent(s, h);
   updateRelation();
   recompute(); refreshButtons();
+  if (window.renderTree) renderTree(s.id);
 }
 
 /* --- Где лежат папки друг относительно друга (Chrome сообщает это, хоть и не даёт полный путь) --- */
@@ -930,6 +963,159 @@ function pickFromTree() {
   log(`B: выбрана внутри A — ${tree.stack.slice(1).map(x => x.name).join('/')}`);
 }
 
+/* =====================================================================
+   ДЕРЕВЬЯ ПАПОК (A и B). Базовая папка общая, у дерева может быть своя.
+   Папки в дереве — подпапки базовой: читаются через неё (список полный).
+   ===================================================================== */
+const TR = { shared: null, own: { A: null, B: null }, st: { A: null, B: null } };
+const treeBase = id => TR.own[id] || TR.shared;
+function resetTree(id) {
+  const b = treeBase(id);
+  TR.st[id] = b ? { base: b, nodes: new Map([['', { h: b, name: b.name, path: '', depth: 0, kids: null }]]), open: new Set(['']), ok: false } : null;
+}
+async function treePerm(id, ask) {
+  const t = TR.st[id]; if (!t) return false;
+  try {
+    let st = await t.base.queryPermission({ mode: 'read' });
+    if (st !== 'granted' && ask) st = await t.base.requestPermission({ mode: 'read' });
+    t.ok = st === 'granted';
+  } catch (e) { t.ok = false; log(`Дерево ${id}: нет доступа к базовой папке (${e.name})`); }
+  return t.ok;
+}
+async function loadKids(id, node) {
+  const t = TR.st[id];
+  const match = makeMatcher(activeMasks());
+  const list = [];
+  try {
+    for await (const [name, h] of node.h.entries()) if (h.kind === 'directory' && !match(name)) list.push({ name, h });
+    node.err = null;
+  } catch (e) { node.err = explainError(e); node.kids = []; return; }
+  list.sort((x, y) => collator.compare(x.name, y.name));
+  node.kids = list.map(k => {
+    const p = node.path ? node.path + '/' + k.name : k.name;
+    const old = t.nodes.get(p);
+    t.nodes.set(p, { h: k.h, name: k.name, path: p, depth: node.depth + 1, kids: old ? old.kids : null });
+    return p;
+  });
+}
+// Дочитать все открытые ветки, затем нарисовать
+async function fillTree(id) {
+  const t = TR.st[id];
+  if (t && t.ok) {
+    const walk = async path => {
+      const n = t.nodes.get(path); if (!n) return;
+      if (!t.open.has(path)) return;
+      if (n.kids === null) await loadKids(id, n);
+      for (const k of n.kids) await walk(k);
+    };
+    await walk('');
+  }
+  renderTree(id);
+}
+// Раскрыть путь до папки (последняя выбранная — при запуске)
+async function revealTree(id, path) {
+  const t = TR.st[id]; if (!t || !t.ok || !path) return;
+  const parts = path.split('/');
+  let cur = '';
+  for (let i = 0; i < parts.length - 1; i++) { cur = cur ? cur + '/' + parts[i] : parts[i]; t.open.add(cur); }
+}
+function renderTree(id) {
+  const col = document.getElementById('tree-' + id);
+  if (!col) return;
+  const body = col.querySelector('.tbody');
+  const own = TR.own[id];
+  col.querySelector('.tsrc').textContent = own ? `своя: ${own.name}` : (TR.shared ? `общая: ${TR.shared.name}` : '');
+  col.querySelector('[data-t="shared"]').hidden = !own;
+  document.getElementById('baseName').textContent = TR.shared ? TR.shared.name : 'не выбрана';
+  if (!SUPPORTED) { body.innerHTML = '<div class="tmsg">Дерево папок доступно в Chrome или Edge на ПК.</div>'; return; }
+  const t = TR.st[id];
+  if (!t) { body.innerHTML = '<div class="tmsg">Выберите базовую папку — например, папку с проектами. Это делается один раз.</div>'; return; }
+  if (!t.ok) {
+    body.innerHTML = `<div class="tmsg">Нужно разрешение Chrome на папку «${esc(t.base.name)}».<br><button class="small primary" data-t="perm" style="margin-top:8px">Разрешить доступ</button></div>`;
+    body.querySelector('[data-t="perm"]').onclick = async () => {
+      if (await treePerm(id, true)) {
+        for (const o of ['A', 'B']) if (TR.st[o] && TR.st[o].base === t.base) { TR.st[o].ok = true; await revealTree(o, settings.treeSel[o]); fillTree(o); }
+      } else renderTree(id);
+    };
+    return;
+  }
+  const sel = S[id].treePath != null && S[id].treeBase === t.base ? S[id].treePath : null;
+  let html = '';
+  const walk = path => {
+    const n = t.nodes.get(path); if (!n) return;
+    const open = t.open.has(path);
+    const tg = n.kids === null ? '▸' : n.kids.length ? (open ? '▾' : '▸') : '';
+    html += `<div class="tn${sel === path ? ' sel' : ''}" data-p="${esc(path)}" style="padding-left:${8 + n.depth * 16}px">` +
+      `<span class="tg">${tg}</span><span class="tname" title="Выбрать как ${id}">📁 ${esc(n.name)}</span>` +
+      (n.err ? ` <span class="terr">${esc(n.err)}</span>` : '') + '</div>';
+    if (open && n.kids) for (const k of n.kids) walk(k);
+  };
+  walk('');
+  body.innerHTML = html;
+}
+function selectFromTree(id, path) {
+  const t = TR.st[id]; const n = t && t.nodes.get(path); if (!n) return;
+  const s = S[id];
+  if (s.job) return;
+  TREE_PICK = path; s.treeBase = t.base;
+  setHandle(s, n.h);
+  TREE_PICK = null;
+  settings.treeSel[id] = path; saveSettings();
+  log(`${id}: выбрана в дереве — ${t.base.name}${path ? '/' + path : ''}`);
+}
+async function chooseBase(id) {   // id: null — общая базовая, 'A'/'B' — своя для дерева
+  if (!SUPPORTED) return;
+  let h;
+  try { h = await window.showDirectoryPicker({ id: 'cmp', mode: 'read' }); }
+  catch (e) { if (e.name !== 'AbortError') log('Базовая папка: ' + explainError(e)); return; }
+  if (id) TR.own[id] = h; else TR.shared = h;
+  try { await IDB.put(id ? 'tree-base-' + id : 'tree-base', h); } catch (e) {}
+  for (const o of id ? [id] : ['A', 'B']) {
+    if (!id && TR.own[o]) continue;
+    resetTree(o); settings.treeSel[o] = null; TR.st[o].ok = true; fillTree(o);
+  }
+  saveSettings();
+  log(`Базовая папка${id ? ' дерева ' + id : ''}: «${h.name}»`);
+}
+function initTrees() {
+  document.getElementById('btnBase').onclick = () => chooseBase(null);
+  for (const id of ['A', 'B']) {
+    const col = document.getElementById('tree-' + id);
+    col.querySelector('[data-t="own"]').onclick = e => { e.preventDefault(); chooseBase(id); };
+    col.querySelector('[data-t="shared"]').onclick = async e => {
+      e.preventDefault(); TR.own[id] = null; try { await IDB.put('tree-base-' + id, null); } catch (er) {}
+      resetTree(id); settings.treeSel[id] = null; saveSettings();
+      if (TR.st[id]) { await treePerm(id, false); } fillTree(id);
+    };
+    col.querySelector('[data-t="ref"]').onclick = () => {
+      const t = TR.st[id]; if (!t) return;
+      for (const p of t.open) { const n = t.nodes.get(p); if (n) n.kids = null; }
+      fillTree(id); log(`Дерево ${id}: перечитано`);
+    };
+    col.querySelector('.tbody').addEventListener('click', async e => {
+      const row = e.target.closest('.tn'); if (!row) return;
+      const t = TR.st[id]; const path = row.dataset.p; const n = t.nodes.get(path);
+      if (e.target.classList.contains('tg')) {
+        if (t.open.has(path)) t.open.delete(path); else t.open.add(path);
+        if (n.kids === null) { row.querySelector('.tg').textContent = '…'; }
+        fillTree(id);
+      } else if (e.target.closest('.tname')) selectFromTree(id, path);
+    });
+  }
+}
+async function loadTrees() {
+  try {
+    TR.shared = (await IDB.get('tree-base')) || null;
+    TR.own.A = (await IDB.get('tree-base-A')) || null;
+    TR.own.B = (await IDB.get('tree-base-B')) || null;
+  } catch (e) {}
+  for (const id of ['A', 'B']) {
+    resetTree(id);
+    if (TR.st[id] && await treePerm(id, false)) { await revealTree(id, settings.treeSel[id]); fillTree(id); }
+    else renderTree(id);
+  }
+}
+
 /* --- Закрыть папку / очистить всё --- */
 function clearSide(s) {
   if (s.job) s.job.cancel();
@@ -938,9 +1124,9 @@ function clearSide(s) {
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true; s.q('dirinput').value = '';
   clearMsg(s);
 }
-function closeSide(s) { clearSide(s); updateRelation(); refreshButtons(); log(`${s.id}: папка закрыта`); }
+function closeSide(s) { clearSide(s); s.treePath = null; updateRelation(); refreshButtons(); renderTree(s.id); log(`${s.id}: папка закрыта`); }
 function clearAll() {
-  for (const s of sides) clearSide(s);
+  for (const s of sides) { clearSide(s); s.treePath = null; renderTree(s.id); }
   view.q = ''; view.collapsed.clear(); document.getElementById('search').value = '';
   document.getElementById('reportBox').hidden = true;
   updateRelation(); refreshButtons(); log('Очищено всё');
@@ -1653,6 +1839,7 @@ document.getElementById('btnCopy').onclick = copyReport;
 document.getElementById('verLabel').textContent = `этап 1 · ${APP_VERSION}`;
 initSettingsUI();
 initResultsUI();
+initTrees();
 renderResults();
 showWhatsNew();
 setupMenu();
@@ -1674,6 +1861,7 @@ setupUpdates();
     } catch (e) { log(`${s.id}: память папок недоступна (${e.name})`); }
   }
   refreshButtons();
+  await loadTrees();
 })();
 </script>
 </body>
