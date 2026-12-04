@@ -291,6 +291,7 @@ table.diag td.num{text-align:right}
     <div class="row" id="viewBar" hidden>
       <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
       <label><input type="checkbox" id="onlyDiff"> Только различия</label>
+      <label title="Сравнивать только файлы, лежащие прямо в выбранных папках A и B"><input type="checkbox" id="flat"> Без вложенных папок</label>
       <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:280px">
       <button class="small" id="expandAll">Развернуть все</button>
       <button class="small" id="collapseAll">Свернуть все</button>
@@ -319,9 +320,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.2', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.3', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.3': ['Галочка «Без вложенных папок»: сравниваются только файлы в самих выбранных папках'],
   '2.2': ['«Выбрать папку…» — снова окно Chrome с запоминанием; у A и B одно общее место открытия окна', 'Окно Windows (полный список, без запоминания) — ссылкой под кнопками'],
   '2.1': ['«Выбрать папку…» читает папку всегда полностью (Chrome через прежнее окно иногда отдавал не все файлы)', 'Папка B внутри A определяется и по содержимому', 'Перетащенные папки запоминаются в «Недавних»'],
   '2.0': ['Если B лежит внутри A — B читается через A: список файлов полный, как бы B ни была выбрана (обход сбоя Chrome, когда через «Выбрать папку…» видна только часть файлов)'],
@@ -518,7 +520,7 @@ const SETTINGS_KEY = 'folder-compare-settings-v1';
 const settings = {
   conc: 8, mode: 'auto',
   size: true, date: true, tol: 2,
-  match: 'files', matchV: 2, hide: [], exclBinA: true,
+  match: 'files', matchV: 2, hide: [], exclBinA: true, flat: false,
   ext: '',
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
   onlyDiff: false,
@@ -1252,12 +1254,21 @@ function recompute() {
     exclBinA = fa.files.length - keep.length;
     fa = { files: keep, excl: fa.excl + exclBinA };
   }
-  const fb = filterSide(S.B.result.files, match, extSet);
+  let fb = filterSide(S.B.result.files, match, extSet);
+  // «Без вложенных папок»: только файлы прямо в выбранных папках
+  let flatA = 0, flatB = 0;
+  if (settings.flat) {
+    const top = f => !f.p.includes('/');
+    const ka = fa.files.filter(top), kb = fb.files.filter(top);
+    flatA = fa.files.length - ka.length; flatB = fb.files.length - kb.length;
+    fa = { files: ka, excl: fa.excl }; fb = { files: kb, excl: fb.excl };
+  }
   const cur = new Set(masks.map(m => m.toLowerCase()));
   const stale = sides.some(s => (s.result.scanMasks || []).some(m => !cur.has(m.toLowerCase())));
   CMP = compareSets(fa.files, fb.files, { size: settings.size, date: settings.date, tol: settings.tol, match: settings.match });
   CMP.exclA = fa.excl + S.A.result.skippedFiles; CMP.exclB = fb.excl + S.B.result.skippedFiles;
   CMP.totalA = fa.files.length; CMP.totalB = fb.files.length;
+  CMP.flatA = flatA; CMP.flatB = flatB;
   CMP.stale = stale;
   CMP.exclBinA = exclBinA; CMP.binAPath = binA ? nestB.join('/') : '';
   // Сколько файлов B «только в B» по пути, но с таким же именем есть в A в другой папке
@@ -1296,7 +1307,8 @@ function renderResults() {
   const c = CMP.counts;
   const chip = (st, label) => `<span class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="Показать / скрыть">${label} <b>${num(c[st])}</b></span>`;
   sum.innerHTML =
-    `<span class="muted">A: ${num(CMP.totalA)} файлов${CMP.exclA ? ` (исключено ${num(CMP.exclA)})` : ''} · B: ${num(CMP.totalB)}${CMP.exclB ? ` (исключено ${num(CMP.exclB)})` : ''}</span>` +
+    `<span class="muted">A: ${num(CMP.totalA)} файлов${CMP.exclA ? ` (исключено ${num(CMP.exclA)})` : ''} · B: ${num(CMP.totalB)}${CMP.exclB ? ` (исключено ${num(CMP.exclB)})` : ''}` +
+    (settings.flat ? ` · <b>без вложенных папок</b> (не учтено в подпапках: A ${num(CMP.flatA)}, B ${num(CMP.flatB)})` : '') + `</span>` +
     chip('same', 'Идентичны') + chip('chg', 'Изменены') +
     (c.amb ? chip('amb', 'Неоднозначно') : '') + chip('new', 'Только в B') + chip('del', 'Только в A');
   sum.querySelectorAll('.chip').forEach(el => el.onclick = () => {
@@ -1458,6 +1470,8 @@ function initResultsUI() {
     clearTimeout(t);
     t = setTimeout(() => { view.q = e.target.value; vp.scrollTop = 0; if (CMP) { buildRows(); renderRows(); } }, 150);
   });
+  document.getElementById('flat').checked = !!settings.flat;
+  document.getElementById('flat').onchange = e => { settings.flat = e.target.checked; saveSettings(); log('Без вложенных папок: ' + (settings.flat ? 'да' : 'нет')); recompute(); };
   document.getElementById('onlyDiff').onchange = e => {
     settings.onlyDiff = e.target.checked; view.st.same = !settings.onlyDiff; saveSettings(); renderResults();
   };
@@ -1487,6 +1501,7 @@ function buildReport() {
   L.push(`Критерии: размер ${settings.size ? 'да' : 'нет'}, дата ${settings.date ? 'да, допуск ' + settings.tol + ' с' : 'нет'}` +
     (settings.ext.trim() ? `, только расширения: ${settings.ext}` : ''));
   L.push('Исключения: ' + (activeMasks().join(', ') || 'нет'));
+  L.push('Вложенные папки: ' + (settings.flat ? 'не учитываются (только файлы в самих папках)' : 'учитываются'));
   for (const s of sides) {
     const r = s.result;
     L.push('');
