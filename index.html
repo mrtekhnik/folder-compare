@@ -13,6 +13,7 @@
   --same:#6b7280;--chg-bg:#fff7e6;--chg:#b45309;--new-bg:#ecfdf5;--new:#047857;--del-bg:#fef2f2;--del:#b91c1c;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
 header{padding:10px 20px;background:#1f2937;color:#fff;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 header h1{font-size:17px;margin:0;font-weight:600}
@@ -113,7 +114,7 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;user-select:none;background:#fff}
 .chip b{font-weight:600}
 .chip.off{opacity:.4;text-decoration:line-through}
-.chip.same{color:var(--same)} .chip.chg{color:var(--chg);background:var(--chg-bg)}
+.chip.same{color:#15803d;background:#f0fdf4} .chip.chg{color:var(--chg);background:var(--chg-bg)}
 .chip.new{color:var(--new);background:var(--new-bg)} .chip.del{color:var(--del);background:var(--del-bg)}
 .chip.amb{color:#6d28d9;background:#f5f3ff}
 .vr.t.st-amb .pb{background:#f5f3ff} .vr.t.st-amb .mid{color:#6d28d9}
@@ -132,7 +133,7 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .vr.t .mid{text-align:center;font-weight:700;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#fff}
 .vr.t .mid .why{font-weight:400;font-size:11.5px;margin-left:3px}
 .vr.t .none{background:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#fafbfc 6px 12px)}
-.vr.t.st-same{color:var(--same)} .vr.t.st-same .mid{color:var(--same)}
+.vr.t.st-same{color:var(--text)} .vr.t.st-same .mid{color:#15803d}
 .vr.t.st-chg .pa,.vr.t.st-chg .pb{background:var(--chg-bg)} .vr.t.st-chg .mid{color:var(--chg)}
 .vr.t.st-del .pa{background:var(--del-bg)} .vr.t.st-del .mid{color:var(--del)}
 .vr.t.st-new .pb{background:var(--new-bg)} .vr.t.st-new .mid{color:var(--new)}
@@ -153,7 +154,7 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .vr.g .tw{width:14px;display:inline-block;color:var(--muted)}
 .vr.f .num{text-align:right;font-variant-numeric:tabular-nums}
 .vr.f .nm{padding-left:22px}
-.vr.st-same{color:var(--same)}
+.vr.st-same{color:var(--text)} .vr.st-same .stc{color:#15803d}
 .vr.st-chg{background:var(--chg-bg)} .vr.st-chg .stc{color:var(--chg);font-weight:600}
 .vr.st-new{background:var(--new-bg)} .vr.st-new .stc{color:var(--new);font-weight:600}
 .vr.st-del{background:var(--del-bg)} .vr.st-del .stc{color:var(--del);font-weight:600}
@@ -233,6 +234,7 @@ table.diag td.num{text-align:right}
   <span class="ver" id="verLabel">этап 1</span>
   <button class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" title="Меню">☰<span class="ml"> Меню</span></button>
   <div id="menu" hidden>
+    <button data-m="set">Настройки</button>
     <button data-m="up">Проверить обновления</button>
     <div class="menu-foot" id="menuFoot"></div>
   </div>
@@ -250,7 +252,7 @@ table.diag td.num{text-align:right}
 
   <div class="sides" id="sides"></div>
 
-  <div class="card">
+  <div class="card" id="actionsCard">
     <div class="row">
       <button id="btnCompare" class="primary">Сканировать и сравнить</button>
       <button id="btnReport">Отчёт для чата</button>
@@ -298,6 +300,12 @@ table.diag td.num{text-align:right}
         </div>
         <div class="row"><button id="exclReset" class="small">Восстановить стандартные</button></div>
       </div>
+      <div>
+        <h3>Вид страницы</h3>
+        <div class="hint">Какие блоки показывать и в каком порядке. «Настройки» открываются и из меню ☰.</div>
+        <div class="excl-list" id="layoutList"></div>
+        <div class="row"><button id="layoutReset" class="small">Порядок по умолчанию</button></div>
+      </div>
     </div>
   </details>
 
@@ -306,7 +314,8 @@ table.diag td.num{text-align:right}
     <div class="row">
       <span class="muted">Базовая папка:</span><span class="path" id="baseName">не выбрана</span>
       <button class="small" id="btnBase">Выбрать базовую папку…</button>
-      <span class="hint" style="margin:0">выбирается один раз — дальше папки A и B выбираются в деревьях щелчком</span>
+      <span class="hint" style="margin:0;flex:1">выбирается один раз — дальше папки A и B выбираются в деревьях щелчком</span>
+      <button class="primary" id="btnCompare2">Сканировать и сравнить</button>
     </div>
     <div class="trees">
       <div class="tcol" id="tree-A"><div class="thead"><b>A</b><span class="tsrc muted"></span><a href="#" data-t="own">своя базовая…</a><a href="#" data-t="shared" hidden>общая</a><button class="small" data-t="ref" title="Перечитать открытые папки">⟳</button></div><div class="tbody"></div></div>
@@ -321,7 +330,7 @@ table.diag td.num{text-align:right}
     <div class="row" id="viewBar" hidden>
       <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
       <label><input type="checkbox" id="onlyDiff"> Только различия</label>
-      <label title="Сравнивать только файлы, лежащие прямо в выбранных папках A и B"><input type="checkbox" id="flat"> Без вложенных папок</label>
+      <span title="Сравнивать только файлы, лежащие прямо в выбранной папке, без подпапок">Без вложенных папок: <label><input type="checkbox" id="flatA"> A</label> <label><input type="checkbox" id="flatB"> B</label></span>
       <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:280px">
       <button class="small" id="expandAll">Развернуть все</button>
       <button class="small" id="collapseAll">Свернуть все</button>
@@ -341,7 +350,7 @@ table.diag td.num{text-align:right}
     <div id="diag" class="muted" style="margin-top:8px">Появится после сравнения.</div>
   </details>
 
-  <details class="card">
+  <details class="card" id="logCard">
     <summary>Журнал</summary>
     <div id="log"></div>
   </details>
@@ -350,9 +359,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.5', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.6', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.6': ['«Без вложенных папок» — отдельно для A и для B', 'Настройки → «Вид страницы»: какие блоки показывать и в каком порядке; «Настройки» — также в меню ☰', 'Идентичные файлы — обычным текстом с зелёным «=»', 'Плашки по порядку панелей: Только в A · Идентичны · Изменены · Только в B', 'Кнопка «Сканировать и сравнить» и в блоке деревьев'],
   '2.5': ['Исправлено: окно «Выбрать внутри A…» снова показывает подпапки'],
   '2.4': ['Два дерева папок над таблицей: A и B выбираются щелчком', 'Базовая папка — общая для обоих деревьев, у любого дерева можно задать свою', 'Кнопка ⟳ перечитывает открытые папки; последние выбранные папки раскрываются при запуске'],
   '2.3': ['Галочка «Без вложенных папок»: сравниваются только файлы в самих выбранных папках'],
@@ -552,7 +562,8 @@ const SETTINGS_KEY = 'folder-compare-settings-v1';
 const settings = {
   conc: 8, mode: 'auto',
   size: true, date: true, tol: 2,
-  match: 'files', matchV: 2, hide: [], exclBinA: true, flat: false, treeSel: { A: null, B: null },
+  match: 'files', matchV: 2, hide: [], exclBinA: true, flatA: false, flatB: false, treeSel: { A: null, B: null },
+  layout: null,
   ext: '',
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
   onlyDiff: false,
@@ -567,6 +578,7 @@ if (!Array.isArray(settings.excl)) settings.excl = DEFAULT_EXCL.map(m => ({ mask
 if (settings.matchV !== 2) { settings.match = 'files'; settings.matchV = 2; }
 if (settings.match !== 'path') settings.match = 'files';
 if (!Array.isArray(settings.hide)) settings.hide = [];
+if (settings.flat !== undefined) { settings.flatA = settings.flatB = !!settings.flat; delete settings.flat; }
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
 
 /* =====================================================================
@@ -809,6 +821,7 @@ function refreshButtons() {
   const busy = sides.some(s => s.job);
   const ready = sides.every(s => s.handle || s.result);
   document.getElementById('btnCompare').disabled = busy || !ready;
+  document.getElementById('btnCompare2').disabled = busy || !ready;
   document.getElementById('compareHint').textContent = ready ? '' : 'Выберите папки слева и справа.';
 }
 
@@ -1365,7 +1378,56 @@ function addExcl() {
   saveSettings(); renderExcl(); recompute();
 }
 
+/* --- Вид страницы: какие блоки показывать и в каком порядке --- */
+const BLOCKS = [
+  { id: 'sides', el: 'sides', name: 'Папки A и B (выбор, сведения)' },
+  { id: 'actions', el: 'actionsCard', name: 'Кнопки «Сканировать и сравнить», «Отчёт», «Очистить»' },
+  { id: 'settings', el: 'settingsCard', name: 'Настройки сравнения', fixed: true },
+  { id: 'trees', el: 'treesCard', name: 'Дерево папок' },
+  { id: 'results', el: 'resultsCard', name: 'Результат сравнения' },
+  { id: 'diag', el: 'diagCard', name: 'Диагностика дат (подбор допуска)', off: true },
+  { id: 'log', el: 'logCard', name: 'Журнал' }
+];
+function defaultLayout() { return BLOCKS.map(b => ({ id: b.id, on: !b.off })); }
+function normLayout() {
+  let L = Array.isArray(settings.layout) ? settings.layout.filter(x => BLOCKS.some(b => b.id === x.id)) : defaultLayout();
+  for (const b of BLOCKS) if (!L.some(x => x.id === b.id)) L.push({ id: b.id, on: !b.off });
+  for (const x of L) if (BLOCKS.find(b => b.id === x.id).fixed) x.on = true;
+  settings.layout = L;
+}
+function applyLayout() {
+  normLayout();
+  const main = document.querySelector('main');
+  for (const x of settings.layout) {
+    const el = document.getElementById(BLOCKS.find(b => b.id === x.id).el);
+    main.appendChild(el);                    // порядок — перестановкой блоков
+    el.hidden = !x.on;
+  }
+}
+function renderLayout() {
+  const box = document.getElementById('layoutList');
+  const L = settings.layout;
+  box.innerHTML = L.map((x, i) => {
+    const b = BLOCKS.find(y => y.id === x.id);
+    return `<div class="excl-item${x.on ? '' : ' off'}" data-i="${i}">
+      <input type="checkbox" ${x.on ? 'checked' : ''} ${b.fixed ? 'disabled title="Всегда показывается"' : ''}>
+      <span style="flex:1">${esc(b.name)}</span>
+      <button class="small" data-mv="-1" ${i === 0 ? 'disabled' : ''} title="Выше">↑</button>
+      <button class="small" data-mv="1" ${i === L.length - 1 ? 'disabled' : ''} title="Ниже">↓</button></div>`;
+  }).join('');
+  box.querySelectorAll('.excl-item').forEach(row => {
+    const i = +row.dataset.i;
+    row.querySelector('input').onchange = e => { L[i].on = e.target.checked; saveSettings(); applyLayout(); renderLayout(); };
+    row.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = () => {
+      const j = i + +bt.dataset.mv; if (j < 0 || j >= L.length) return;
+      [L[i], L[j]] = [L[j], L[i]]; saveSettings(); applyLayout(); renderLayout();
+    });
+  });
+}
+
 function initSettingsUI() {
+  applyLayout(); renderLayout();
+  document.getElementById('layoutReset').onclick = () => { settings.layout = defaultLayout(); saveSettings(); applyLayout(); renderLayout(); };
   const $ = id => document.getElementById(id);
   $('cSize').checked = settings.size; $('cDate').checked = settings.date; $('cTol').value = settings.tol;
   $('cExt').value = settings.ext;
@@ -1444,12 +1506,9 @@ function recompute() {
   let fb = filterSide(S.B.result.files, match, extSet);
   // «Без вложенных папок»: только файлы прямо в выбранных папках
   let flatA = 0, flatB = 0;
-  if (settings.flat) {
-    const top = f => !f.p.includes('/');
-    const ka = fa.files.filter(top), kb = fb.files.filter(top);
-    flatA = fa.files.length - ka.length; flatB = fb.files.length - kb.length;
-    fa = { files: ka, excl: fa.excl }; fb = { files: kb, excl: fb.excl };
-  }
+  const top = f => !f.p.includes('/');
+  if (settings.flatA) { const ka = fa.files.filter(top); flatA = fa.files.length - ka.length; fa = { files: ka, excl: fa.excl }; }
+  if (settings.flatB) { const kb = fb.files.filter(top); flatB = fb.files.length - kb.length; fb = { files: kb, excl: fb.excl }; }
   const cur = new Set(masks.map(m => m.toLowerCase()));
   const stale = sides.some(s => (s.result.scanMasks || []).some(m => !cur.has(m.toLowerCase())));
   CMP = compareSets(fa.files, fb.files, { size: settings.size, date: settings.date, tol: settings.tol, match: settings.match });
@@ -1495,9 +1554,10 @@ function renderResults() {
   const chip = (st, label) => `<span class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="Показать / скрыть">${label} <b>${num(c[st])}</b></span>`;
   sum.innerHTML =
     `<span class="muted">A: ${num(CMP.totalA)} файлов${CMP.exclA ? ` (исключено ${num(CMP.exclA)})` : ''} · B: ${num(CMP.totalB)}${CMP.exclB ? ` (исключено ${num(CMP.exclB)})` : ''}` +
-    (settings.flat ? ` · <b>без вложенных папок</b> (не учтено в подпапках: A ${num(CMP.flatA)}, B ${num(CMP.flatB)})` : '') + `</span>` +
-    chip('same', 'Идентичны') + chip('chg', 'Изменены') +
-    (c.amb ? chip('amb', 'Неоднозначно') : '') + chip('new', 'Только в B') + chip('del', 'Только в A');
+    (settings.flatA || settings.flatB ? ` · <b>без вложенных папок: ${settings.flatA && settings.flatB ? 'A и B' : settings.flatA ? 'A' : 'B'}</b> (не учтено в подпапках: ` +
+      [settings.flatA ? `A ${num(CMP.flatA)}` : '', settings.flatB ? `B ${num(CMP.flatB)}` : ''].filter(Boolean).join(', ') + ')' : '') + `</span>` +
+    chip('del', 'Только в A') + chip('same', 'Идентичны') + chip('chg', 'Изменены') +
+    (c.amb ? chip('amb', 'Неоднозначно') : '') + chip('new', 'Только в B');
   sum.querySelectorAll('.chip').forEach(el => el.onclick = () => {
     const st = el.dataset.st; view.st[st] = !view.st[st];
     if (st === 'same') { settings.onlyDiff = !view.st.same; document.getElementById('onlyDiff').checked = settings.onlyDiff; }
@@ -1657,8 +1717,11 @@ function initResultsUI() {
     clearTimeout(t);
     t = setTimeout(() => { view.q = e.target.value; vp.scrollTop = 0; if (CMP) { buildRows(); renderRows(); } }, 150);
   });
-  document.getElementById('flat').checked = !!settings.flat;
-  document.getElementById('flat').onchange = e => { settings.flat = e.target.checked; saveSettings(); log('Без вложенных папок: ' + (settings.flat ? 'да' : 'нет')); recompute(); };
+  for (const id of ['A', 'B']) {
+    const cb = document.getElementById('flat' + id);
+    cb.checked = !!settings['flat' + id];
+    cb.onchange = () => { settings['flat' + id] = cb.checked; saveSettings(); log(`Без вложенных папок в ${id}: ` + (cb.checked ? 'да' : 'нет')); recompute(); };
+  }
   document.getElementById('onlyDiff').onchange = e => {
     settings.onlyDiff = e.target.checked; view.st.same = !settings.onlyDiff; saveSettings(); renderResults();
   };
@@ -1688,7 +1751,7 @@ function buildReport() {
   L.push(`Критерии: размер ${settings.size ? 'да' : 'нет'}, дата ${settings.date ? 'да, допуск ' + settings.tol + ' с' : 'нет'}` +
     (settings.ext.trim() ? `, только расширения: ${settings.ext}` : ''));
   L.push('Исключения: ' + (activeMasks().join(', ') || 'нет'));
-  L.push('Вложенные папки: ' + (settings.flat ? 'не учитываются (только файлы в самих папках)' : 'учитываются'));
+  L.push(`Вложенные папки: A — ${settings.flatA ? 'не учитываются' : 'учитываются'}, B — ${settings.flatB ? 'не учитываются' : 'учитываются'}`);
   for (const s of sides) {
     const r = s.result;
     L.push('');
@@ -1806,6 +1869,7 @@ function setupMenu() {
     const k = e.target.closest('[data-m]'); if (!k) return;
     close();
     if (k.dataset.m === 'up') checkUpdate();
+    if (k.dataset.m === 'set') { const c = document.getElementById('settingsCard'); c.open = true; c.scrollIntoView({ block: 'start' }); }
   };
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
@@ -1831,6 +1895,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTree(
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 document.getElementById('btnCompare').onclick = scanAndCompare;
+document.getElementById('btnCompare2').onclick = scanAndCompare;
 document.getElementById('btnReport').onclick = () => {
   document.getElementById('reportBox').hidden = false;
   document.getElementById('reportText').value = buildReport();

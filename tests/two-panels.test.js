@@ -33,9 +33,9 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   check(await p.locator('#vcontent .vr.f').count() === 11 && await p.isVisible('.vhead.h1') && await p.isHidden('.vhead.h2'), 'вид «Список» работает как раньше');
   await p.reload(); await p.waitForTimeout(300);
   check(await p.$eval('#viewSeg [data-v="list"]', e => e.classList.contains('on')), 'выбранный вид запоминается');
-  await p.click('#viewSeg [data-v="two"]');
   // фильтры
   await load(p);
+  await p.click('#viewSeg [data-v="two"]');
   await p.check('#onlyDiff'); await p.waitForTimeout(100);
   check(await p.locator('#vcontent .vr.t').count() === 7, '«Только различия» в двух панелях: 7 строк');
   await p.fill('#search', 'планка'); await p.waitForTimeout(300);
