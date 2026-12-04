@@ -350,9 +350,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.4', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.5', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.5': ['Исправлено: окно «Выбрать внутри A…» снова показывает подпапки'],
   '2.4': ['Два дерева папок над таблицей: A и B выбираются щелчком', 'Базовая папка — общая для обоих деревьев, у любого дерева можно задать свою', 'Кнопка ⟳ перечитывает открытые папки; последние выбранные папки раскрываются при запуске'],
   '2.3': ['Галочка «Без вложенных папок»: сравниваются только файлы в самих выбранных папках'],
   '2.2': ['«Выбрать папку…» — снова окно Chrome с запоминанием; у A и B одно общее место открытия окна', 'Окно Windows (полный список, без запоминания) — ссылкой под кнопками'],
@@ -820,7 +821,7 @@ function setHandle(s, h) {
   addRecent(s, h);
   updateRelation();
   recompute(); refreshButtons();
-  if (window.renderTree) renderTree(s.id);
+  if (window.drawTree) drawTree(s.id);
 }
 
 /* --- Где лежат папки друг относительно друга (Chrome сообщает это, хоть и не даёт полный путь) --- */
@@ -1010,7 +1011,7 @@ async function fillTree(id) {
     };
     await walk('');
   }
-  renderTree(id);
+  drawTree(id);
 }
 // Раскрыть путь до папки (последняя выбранная — при запуске)
 async function revealTree(id, path) {
@@ -1019,7 +1020,7 @@ async function revealTree(id, path) {
   let cur = '';
   for (let i = 0; i < parts.length - 1; i++) { cur = cur ? cur + '/' + parts[i] : parts[i]; t.open.add(cur); }
 }
-function renderTree(id) {
+function drawTree(id) {
   const col = document.getElementById('tree-' + id);
   if (!col) return;
   const body = col.querySelector('.tbody');
@@ -1035,7 +1036,7 @@ function renderTree(id) {
     body.querySelector('[data-t="perm"]').onclick = async () => {
       if (await treePerm(id, true)) {
         for (const o of ['A', 'B']) if (TR.st[o] && TR.st[o].base === t.base) { TR.st[o].ok = true; await revealTree(o, settings.treeSel[o]); fillTree(o); }
-      } else renderTree(id);
+      } else drawTree(id);
     };
     return;
   }
@@ -1112,7 +1113,7 @@ async function loadTrees() {
   for (const id of ['A', 'B']) {
     resetTree(id);
     if (TR.st[id] && await treePerm(id, false)) { await revealTree(id, settings.treeSel[id]); fillTree(id); }
-    else renderTree(id);
+    else drawTree(id);
   }
 }
 
@@ -1124,9 +1125,9 @@ function clearSide(s) {
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true; s.q('dirinput').value = '';
   clearMsg(s);
 }
-function closeSide(s) { clearSide(s); s.treePath = null; updateRelation(); refreshButtons(); renderTree(s.id); log(`${s.id}: папка закрыта`); }
+function closeSide(s) { clearSide(s); s.treePath = null; updateRelation(); refreshButtons(); drawTree(s.id); log(`${s.id}: папка закрыта`); }
 function clearAll() {
-  for (const s of sides) { clearSide(s); s.treePath = null; renderTree(s.id); }
+  for (const s of sides) { clearSide(s); s.treePath = null; drawTree(s.id); }
   view.q = ''; view.collapsed.clear(); document.getElementById('search').value = '';
   document.getElementById('reportBox').hidden = true;
   updateRelation(); refreshButtons(); log('Очищено всё');
