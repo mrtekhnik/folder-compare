@@ -319,9 +319,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.0', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.1', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.1': ['«Выбрать папку…» читает папку всегда полностью (Chrome через прежнее окно иногда отдавал не все файлы)', 'Папка B внутри A определяется и по содержимому', 'Перетащенные папки запоминаются в «Недавних»'],
   '2.0': ['Если B лежит внутри A — B читается через A: список файлов полный, как бы B ни была выбрана (обход сбоя Chrome, когда через «Выбрать папку…» видна только часть файлов)'],
   '1.9': ['Если файл найден в другой папке A — папка показана второй строкой под именем'],
   '1.8': ['Если папка B лежит внутри A — она сама исключается из A, под B видно, где она лежит', 'Недавние папки (до 10) и «Выбрать внутри A…» — без окна выбора Chrome', '«Очистить всё» и «Закрыть» у каждой папки', 'В таблице слева всегда имя файла, папка в A — серым после имени'],
@@ -731,7 +732,7 @@ function sideHTML(id) {
       <button data-act="scan" class="primary" disabled>Сканировать</button>
       <button data-act="cancel" disabled>Отмена</button>
     </div>
-    <div class="hint"><span class="dragtxt">Или перетащите папку сюда из Проводника · </span><a href="#" data-act="pick2">запасной способ</a> (папка не запоминается)</div>
+    <div class="hint"><span class="dragtxt">Или перетащите папку сюда из Проводника — так она запомнится в «Недавних».</span></div>
     <input type="file" data-f="dirinput" webkitdirectory multiple hidden>
     <div class="row"><span class="muted">Папка:</span><span class="path" data-f="name">не выбрана</span></div>
     <div class="where" data-f="where"></div>
@@ -762,7 +763,7 @@ function clearMsg(s) { s.q('msg').innerHTML = ''; }
 
 function refreshButtons() {
   for (const s of sides) {
-    s.btn('pick').disabled = !!s.job || !SUPPORTED;
+    s.btn('pick').disabled = !!s.job;
     s.btn('recent').disabled = !!s.job || !s.recent.length;
     s.btn('scan').disabled = !!s.job || !s.handle;
     s.btn('cancel').disabled = !s.job;
@@ -819,6 +820,28 @@ async function doUpdateRelation() {
   }
   renderWhere(); recompute(); refreshButtons();
 }
+// Папка B выбрана не через перетаскивание — Chrome не говорит, где она лежит.
+// Ищем в A подпапку с тем же именем, в которой лежат те же файлы (≥ 80 % файлов B по тем же путям).
+function nestedByContent() {
+  if (!S.A.result || !S.B.result || (S.A.handle && S.B.handle)) return null;
+  const bRoot = String(S.B.result.root || '').toLowerCase();
+  const bFiles = S.B.result.files;
+  if (!bRoot || !bFiles.length) return null;
+  const aSet = new Set(S.A.result.files.map(f => f.p.toLowerCase()));
+  const prefixes = new Set();
+  for (const f of S.A.result.files) {
+    const segs = f.p.split('/');
+    for (let i = 0; i < segs.length - 1; i++) if (segs[i].toLowerCase() === bRoot) prefixes.add(segs.slice(0, i + 1).join('/'));
+  }
+  let best = null, bestHit = 0;
+  for (const pre of prefixes) {
+    const pl = pre.toLowerCase() + '/';
+    let hit = 0;
+    for (const b of bFiles) if (aSet.has(pl + b.p.toLowerCase())) hit++;
+    if (hit > bestHit) { bestHit = hit; best = pre; }
+  }
+  return best && bestHit >= Math.max(1, Math.ceil(bFiles.length * 0.8)) ? best.split('/') : null;
+}
 function renderWhere() {
   for (const s of sides) {
     const o = s === S.A ? S.B : S.A;
@@ -829,7 +852,8 @@ function renderWhere() {
       cls += ' in';
     } else if (s.inOther && !s.inOther.length) t = `Это та же папка, что и ${o.id}`;
     else if (s.handle && o.handle) t = s === S.B ? 'Отдельная папка (не внутри A)' : '';
-    else if (s.result && !s.handle) t = 'Расположение неизвестно (запасной способ)';
+    else if (s === S.B && S.B.inContent) { t = `Лежит внутри A: ${S.B.inContent.join('/')}` + (settings.exclBinA ? ' — исключена из A' : ''); cls += ' in'; }
+    else if (s === S.B && s.result && o.result) t = 'Отдельная папка (не внутри A)';
     el.textContent = t; el.className = cls;
   }
 }
@@ -921,34 +945,17 @@ function clearAll() {
 
 function openFallback(s) {
   if (s.job) return;
-  log(`${s.id}: запасной способ — открываю окно`);
+  log(`${s.id}: открываю окно выбора папки`);
   const inp = s.q('dirinput');
   inp.value = '';
   inp.click();
 }
 
-async function pick(s) {
-  log(`${s.id}: открываю окно выбора папки`);
-  try {
-    const h = await window.showDirectoryPicker({ id: 'cmp-' + s.id, mode: 'read' });
-    log(`${s.id}: Chrome вернул папку «${h.name}»`);
-    setHandle(s, h);
-  } catch (e) {
-    if (e.name === 'AbortError') {
-      log(`${s.id}: выбор прерван — ${e.message || 'без описания'}`);
-      showMsg(s, 'warn', 'Папка не выбрана (окно закрыто или Chrome прервал выбор). Перетащите папку сюда из Проводника или откройте запасным способом.',
-        'Открыть запасным способом', () => openFallback(s));
-      return;
-    }
-    showMsg(s, 'err', explainError(e));
-    log(`${s.id}: ошибка выбора папки — ${e.name}: ${e.message}`);
-  }
-}
 
 // Запасной способ: <input webkitdirectory>. Файлы никуда не отправляются.
 function loadFromInput(s) {
   const fl = s.q('dirinput').files;
-  if (!fl || !fl.length) { log(`${s.id}: запасной способ — папка не выбрана или пустая`); return; }
+  if (!fl || !fl.length) { log(`${s.id}: папка не выбрана или пустая`); return; }
   const t0 = performance.now();
   const files = [], dirSet = new Set();
   let root = '';
@@ -964,11 +971,11 @@ function loadFromInput(s) {
   }
   const t = performance.now() - t0;
   s.handle = null;
-  s.q('name').textContent = root + '  (запасной способ)';
+  s.q('name').textContent = root;
   s.result = { files, errors: [], dirs: dirSet.size, skippedDirs: 0, skippedFiles: 0, tList: t, tMeta: 0, tTotal: t, conc: 0,
-    mode: 'запасной способ', root, when: Date.now(), scanMasks: [] };
-  showMsg(s, 'ok', 'Прочитано запасным способом. Чтобы обновить — выберите папку заново.');
-  log(`${s.id}: запасной способ — «${root}», файлов ${num(files.length)}`);
+    mode: 'выбор папки', root, when: Date.now(), scanMasks: [] };
+  showMsg(s, 'ok', `Прочитано файлов: ${num(files.length)}. Чтобы обновить — выберите папку заново.`);
+  log(`${s.id}: выбрана «${root}», файлов ${num(files.length)}`);
   renderStats(s); updateRelation(); refreshButtons();
 }
 
@@ -1209,14 +1216,17 @@ const V = { rows: [], raf: 0 };
 
 function recompute() {
   const ready = S.A.result && S.B.result;
-  if (!ready) { CMP = null; renderResults(); return; }
+  if (!ready) { CMP = null; S.B.inContent = null; renderWhere(); renderResults(); return; }
   const masks = activeMasks();
   const match = makeMatcher(masks);
   const extSet = parseExt(settings.ext);
   let fa = filterSide(S.A.result.files, match, extSet);
   // Папка B лежит внутри A — её файлы в A не участвуют (иначе пакет сравнится сам с собой)
   let exclBinA = 0;
-  const binA = settings.exclBinA && S.B.inOther && S.B.inOther.length ? S.B.inOther.join('/').toLowerCase() + '/' : '';
+  S.B.inContent = (S.B.inOther && S.B.inOther.length) ? null : nestedByContent();
+  const nestB = (S.B.inOther && S.B.inOther.length) ? S.B.inOther : S.B.inContent;
+  renderWhere();
+  const binA = settings.exclBinA && nestB ? nestB.join('/').toLowerCase() + '/' : '';
   if (binA) {
     const keep = fa.files.filter(f => !f.p.toLowerCase().startsWith(binA));
     exclBinA = fa.files.length - keep.length;
@@ -1229,7 +1239,7 @@ function recompute() {
   CMP.exclA = fa.excl + S.A.result.skippedFiles; CMP.exclB = fb.excl + S.B.result.skippedFiles;
   CMP.totalA = fa.files.length; CMP.totalB = fb.files.length;
   CMP.stale = stale;
-  CMP.exclBinA = exclBinA; CMP.binAPath = binA ? S.B.inOther.join('/') : '';
+  CMP.exclBinA = exclBinA; CMP.binAPath = binA ? nestB.join('/') : '';
   // Сколько файлов B «только в B» по пути, но с таким же именем есть в A в другой папке
   if (CMP.match === 'path') {
     const namesA = new Set(fa.files.map(x => splitPath(x.p).name.toLowerCase()));
@@ -1581,8 +1591,8 @@ function setupMenu() {
 
 for (const s of sides) {
   setupDrop(s);
-  s.btn('pick').onclick = () => pick(s);
-  s.btn('pick2').onclick = e => { e.preventDefault(); openFallback(s); };
+  // Кнопка читает папку через обычное окно выбора папки Windows: так список файлов всегда полный
+  s.btn('pick').onclick = () => openFallback(s);
   s.q('dirinput').onchange = () => loadFromInput(s);
   s.btn('recent').onclick = e => { e.stopPropagation(); toggleRecent(s); };
   s.btn('close').onclick = () => closeSide(s);
