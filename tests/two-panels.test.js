@@ -25,6 +25,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   const iK1 = rows.findIndex(r => r.a.endsWith('02-St-16-K1.dxf')), iK2 = rows.findIndex(r => r.b.endsWith('02-St-16-K2.dxf'));
   check(iK2 === iK1 + 1, 'переименованные K1 и K2 стоят рядом (строки ' + iK1 + ' и ' + iK2 + ')');
   check(await p.evaluate(() => document.querySelector('.vwrap').scrollWidth <= document.querySelector('.vwrap').clientWidth + 1), 'на ПК 1500 px таблица без горизонтальной прокрутки');
+  check(await p.$eval('#vcontent .vr.t', e => Math.round(e.getBoundingClientRect().height)) === 28, 'без файлов из других папок строки в одну линию (28 px)');
   check(await p.$$eval('#vcontent .vr.t .ad:not(.none), #vcontent .vr.t .bd:not(.none), #vcontent .vr.t .mid', els => els.every(e => e.scrollWidth <= e.clientWidth + 1)), 'на ПК даты и пометка «≠ разм.+дата» помещаются полностью');
   await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.screenshot({ path: '/tmp/claude-0/-home-claude/28b56914-0eb6-5dc5-acbf-324cc200c8bd/scratchpad/two-pc.png' });
   // переключение на список и обратно

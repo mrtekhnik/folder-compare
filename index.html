@@ -75,6 +75,11 @@ header .menu-btn{margin-left:auto;background:transparent;color:#fff;border-color
 #treeDlg .list button:hover{background:#f3f4f6}
 #treeDlg .foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .vr.t .fold{color:var(--muted);font-weight:400}
+.vr.t .n1,.vr.t .fold{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr.t .fold{font-size:12px}
+.vtable.tall .vr{height:46px;line-height:normal}
+.vtable.tall .vr.g{align-items:center}
+.vtable.tall .vr.t>div{display:flex;flex-direction:column;justify-content:center}
 #updateBanner .msg,#whatsNew .msg{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 #whatsNew{margin-bottom:14px}
 .notes{margin:4px 0 0;padding-left:20px;flex-basis:100%}
@@ -199,6 +204,7 @@ table.diag td.num{text-align:right}
   .hint{font-size:12.5px}
   .dragtxt{display:none}
   .vr.t .fold{display:none}
+  .vr.t .n1{display:inline}
   .ddlist{min-width:260px;max-width:calc(100vw - 40px)}
   textarea{height:200px}
 }
@@ -313,9 +319,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '1.8', APP_DATE = '04.12.2026';
+const APP_VERSION = '1.9', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '1.9': ['Если файл найден в другой папке A — папка показана второй строкой под именем'],
   '1.8': ['Если папка B лежит внутри A — она сама исключается из A, под B видно, где она лежит', 'Недавние папки (до 10) и «Выбрать внутри A…» — без окна выбора Chrome', '«Очистить всё» и «Закрыть» у каждой папки', 'В таблице слева всегда имя файла, папка в A — серым после имени'],
   '1.7': ['Главное — файлы: сначала ищется файл с тем же путём, иначе тот же файл в любой папке A', '«Строго по пути» — в настройках', 'Скрытые плашками статусы запоминаются'],
   '1.6': ['Сопоставление «по имени файла»: папки не важны — для проверки пакета извещения по проекту', 'Статус «Неоднозначно», если в A несколько файлов с таким именем и ни один не совпал'],
@@ -1171,6 +1178,12 @@ function setMatch(m) {
 // Высота строки: ПК — одна строка, телефон — два яруса (имя / статус, размеры, разница).
 const PHONE_MQ = window.matchMedia('(max-width: 640px)');
 let ROW_H = PHONE_MQ.matches ? 52 : 28;
+// ПК, «Две панели»: если есть файлы из других папок A — строки в две строчки (имя / папка A)
+function calcRowH() {
+  const tall = !PHONE_MQ.matches && settings.view !== 'list' && !!(CMP && CMP.moved);
+  document.getElementById('vtable').classList.toggle('tall', tall);
+  return PHONE_MQ.matches ? 52 : tall ? 46 : 28;
+}
 const V = { rows: [], raf: 0 };
 
 function recompute() {
@@ -1227,7 +1240,7 @@ function renderResults() {
     resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">Папка B лежит внутри A (${esc(CMP.binAPath)}) — её ${num(CMP.exclBinA)} файлов исключены из A: сравнение идёт с остальными файлами проекта.</div>`);
   }
   if (CMP.match !== 'path' && CMP.moved) {
-    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">${num(CMP.moved)} файлов найдены в A в других папках — папка показана серым после имени.</div>`);
+    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">${num(CMP.moved)} файлов найдены в A в других папках — папка показана под именем.</div>`);
   }
   const c = CMP.counts;
   const chip = (st, label) => `<span class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="Показать / скрыть">${label} <b>${num(c[st])}</b></span>`;
@@ -1271,6 +1284,7 @@ function buildRows() {
     if (!collapsed) for (const pr of g.items) rows.push({ t: 'f', pr });
   }
   V.rows = rows;
+  ROW_H = calcRowH();
   document.getElementById('rowInfo').textContent = `показано файлов: ${num(shown)} из ${num(CMP.pairs.length)}`;
   document.getElementById('vinner').style.height = rows.length * ROW_H + 'px';
 }
@@ -1295,7 +1309,7 @@ function fitCell(el) {
 function rowTwo(p) {
   const a = p.a, b = p.b;
   const moved = a && b && a.p.toLowerCase() !== b.p.toLowerCase();
-  const fold = (x, c) => (moved && c === 'a') ? `<span class="fold"> · папка A: ${esc(splitPath(x.p).dir || 'корень')}</span>` : ''; // файл в другой папке A — папка серым после имени
+  const fold = (x, c) => (moved && c === 'a') ? `<span class="fold">папка A: ${esc(splitPath(x.p).dir || 'корень')}</span>` : ''; // файл в другой папке A — папка второй строкой
   if (p.status === 'amb') {
     const t = `${p.cands.length} файла с таким именем в A — ни один не совпал`;
     return `<div class="vr t st-amb" title="${esc(p.b.p + ' — ' + p.note)}">` +
@@ -1304,7 +1318,7 @@ function rowTwo(p) {
       `<div class="pb bn" data-full="${esc(splitPath(p.b.p).name)}">${esc(splitPath(p.b.p).name)}</div><div class="pb bs num">${num(p.b.s)}</div><div class="pb bd">${fmtDate(p.b.m)}</div></div>`;
   }
   const side = (x, c) => x
-    ? `<div class="p${c} ${c}n" data-full="${esc(splitPath(x.p).name)}">${esc(splitPath(x.p).name)}${fold(x, c)}</div>` +
+    ? `<div class="p${c} ${c}n" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</div>` +
       `<div class="p${c} ${c}s num${p.sizeDiff ? ' dif' : ''}">${num(x.s)}</div>` +
       `<div class="p${c} ${c}d${p.dateDiff ? ' dif' : ''}">${fmtDate(x.m)}</div>`
     : `<div class="p${c} ${c}n none"></div><div class="p${c} ${c}s none"></div><div class="p${c} ${c}d none"></div>`;
@@ -1374,7 +1388,7 @@ function applyViewMode() {
 function initResultsUI() {
   document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
     settings.view = b.dataset.v; saveSettings(); applyViewMode();
-    if (CMP) renderRows();
+    if (CMP) { buildRows(); renderRows(); }
   });
   applyViewMode();
   const vp = document.getElementById('vp');

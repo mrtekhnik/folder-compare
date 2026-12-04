@@ -56,7 +56,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   const rows = await p.$$eval('#vcontent .vr.t', els => els.map(e => ({ st: e.className.match(/st-(\w+)/)[1], a: e.querySelector('.an').textContent, b: e.querySelector('.bn').textContent, mid: e.querySelector('.mid').textContent })));
   rows.forEach(r => console.log('      ', r.mid.padEnd(11), '|', (r.a || '·····').padEnd(46), '|', r.b));
   const kk = rows.find(r => r.b === 'Каркас.pdf');
-  check(kk && kk.a.startsWith('Каркас.pdf') && kk.a.includes('папка A: 01 Каркас') && kk.mid.startsWith('≠'), 'слева имя файла, папка в A — после имени');
+  check(kk && kk.a === 'Каркас.pdfпапка A: 01 Каркас' && kk.mid.startsWith('≠'), 'слева имя файла, папка в A — второй строкой');
   check(!rows.some(r => r.a.includes('Повідомлення')), 'копии из пакета в A в сравнении не участвуют');
   await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: 'v18-pc.png', fullPage: true });
   await p.click('#settingsCard summary'); await p.uncheck('#cBinA'); await p.waitForTimeout(300);
