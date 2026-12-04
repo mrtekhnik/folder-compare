@@ -319,9 +319,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '1.9', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.0', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.0': ['Если B лежит внутри A — B читается через A: список файлов полный, как бы B ни была выбрана (обход сбоя Chrome, когда через «Выбрать папку…» видна только часть файлов)'],
   '1.9': ['Если файл найден в другой папке A — папка показана второй строкой под именем'],
   '1.8': ['Если папка B лежит внутри A — она сама исключается из A, под B видно, где она лежит', 'Недавние папки (до 10) и «Выбрать внутри A…» — без окна выбора Chrome', '«Очистить всё» и «Закрыть» у каждой папки', 'В таблице слева всегда имя файла, папка в A — серым после имени'],
   '1.7': ['Главное — файлы: сначала ищется файл с тем же путём, иначе тот же файл в любой папке A', '«Строго по пути» — в настройках', 'Скрытые плашками статусы запоминаются'],
@@ -776,7 +777,7 @@ function refreshButtons() {
 }
 
 function setHandle(s, h) {
-  s.handle = h; s.result = null;
+  s.handle = h; s.result = null; s.viaParent = null;
   s.q('name').textContent = h.name;
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true;
   clearMsg(s);
@@ -787,7 +788,17 @@ function setHandle(s, h) {
 
 /* --- Где лежат папки друг относительно друга (Chrome сообщает это, хоть и не даёт полный путь) --- */
 let relSeq = 0;
-async function updateRelation() {
+// Если одна папка лежит внутри другой — берём её дескриптор через внешнюю папку.
+// Причина: Chrome иногда отдаёт через «Выбрать папку…» неполный список файлов папки,
+// а та же папка, открытая через родителя, читается полностью.
+async function viaParent(parent, parts) {
+  let d = parent;
+  for (const n of parts) d = await d.getDirectoryHandle(n);
+  return d;
+}
+let relPromise = Promise.resolve();
+function updateRelation() { relPromise = doUpdateRelation(); return relPromise; }
+async function doUpdateRelation() {
   const seq = ++relSeq;
   S.A.inOther = null; S.B.inOther = null;
   if (S.A.handle && S.B.handle && S.A.handle.resolve) {
@@ -796,9 +807,17 @@ async function updateRelation() {
       const a = b ? null : await S.B.handle.resolve(S.A.handle);
       if (seq !== relSeq) return;
       S.B.inOther = b; S.A.inOther = a;
+      for (const [s, o, parts] of [[S.B, S.A, b], [S.A, S.B, a]]) {
+        if (!parts || !parts.length || s.viaParent === s.handle) continue;
+        const d = await viaParent(o.handle, parts);
+        if (seq !== relSeq) return;
+        s.handle = d; s.viaParent = d;
+        if (s.result) { s.result = null; s.q('stats').innerHTML = ''; }
+        log(`${s.id}: папка лежит внутри ${o.id} — читается через ${o.id} (${parts.join('/')})`);
+      }
     } catch (e) { log('Не удалось определить расположение папок: ' + e.name); }
   }
-  renderWhere(); recompute();
+  renderWhere(); recompute(); refreshButtons();
 }
 function renderWhere() {
   for (const s of sides) {
@@ -1027,6 +1046,7 @@ function showProgress(s, pr) {
 }
 
 async function scan(s, skipPerm) {
+  await relPromise;
   if (!s.handle || s.job) return false;
   clearMsg(s);
   if (!skipPerm && !(await permOrMsg(s, s.handle))) return false;
@@ -1061,6 +1081,7 @@ async function scan(s, skipPerm) {
 }
 
 async function scanAndCompare() {
+  await relPromise;
   // Сначала все разрешения (пока действует нажатие кнопки), потом обход по очереди
   for (const s of sides) if (s.handle && !(await permOrMsg(s, s.handle))) return;
   for (const s of sides) if (s.handle) await scan(s, true);
