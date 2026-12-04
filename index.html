@@ -159,6 +159,27 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .vr.st-new{background:var(--new-bg)} .vr.st-new .stc{color:var(--new);font-weight:600}
 .vr.st-del{background:var(--del-bg)} .vr.st-del .stc{color:var(--del);font-weight:600}
 .vr .dif{font-weight:700;color:var(--text)}
+/* миниатюры */
+.thb{flex:none;width:56px;height:56px;border:1px solid var(--line);border-radius:3px;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:10.5px;color:var(--muted);cursor:zoom-in;line-height:1.1;text-align:center}
+.thb img{max-width:100%;max-height:100%;display:block}
+.thb.na,.thb.none,.thb.empty{cursor:default;background:#f9fafb}
+.thb.empty{visibility:hidden}
+.vtable.thumbs .vr.t,.vtable.thumbs .vr.f{height:64px;line-height:64px}
+.vtable.thumbs .vr.g{height:32px;line-height:32px}
+.vtable.thumbs .vr.t .an,.vtable.thumbs .vr.t .bn,.vtable.thumbs .vr.f .nm{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;padding-left:8px;line-height:1.35}
+.vtable.thumbs .vr.f .nm .thb+.thb{margin-left:-4px}
+.vtable.thumbs .nt{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.vtable.thumbs .nt .n1,.vtable.thumbs .nt .fold{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pvDlg{position:fixed;inset:0;z-index:60;background:rgba(17,24,39,.55);display:flex;align-items:stretch;justify-content:center;padding:16px}
+#pvDlg .box{background:#fff;border-radius:10px;width:min(1500px,100%);display:flex;flex-direction:column;overflow:hidden}
+#pvDlg .ph{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#pvDlg .ph b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pvDlg .pb2{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+#pvDlg .pc{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
+#pvDlg .pc:last-child{border-right:0}
+#pvDlg .cap{padding:6px 12px;font-size:12.5px;border-bottom:1px solid #eef0f3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pvDlg .img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;color:var(--muted);background:#fafbfc}
+#pvDlg .img img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 table.diag{border-collapse:collapse;font-size:13px;margin-top:8px}
 table.diag td,table.diag th{border-bottom:1px solid var(--line);padding:3px 10px;text-align:left}
@@ -222,6 +243,19 @@ table.diag td.num{text-align:right}
   .tbody{height:240px}
   .tn{padding:6px 8px}
   .vr.t .fold{display:none}
+  .vtable.thumbs .vr.t{height:104px;line-height:normal}
+  .vtable.thumbs .vr.f{height:100px;line-height:normal}
+  .vtable.thumbs .vr.g{height:44px;line-height:normal}
+  .vtable.thumbs .vr.t .an,.vtable.thumbs .vr.t .bn{padding-left:6px;gap:6px}
+  .vtable.thumbs .thb{width:44px;height:44px}
+  .vtable.thumbs .vr.t .as,.vtable.thumbs .vr.t .bs{align-self:center}
+  .vtable.thumbs .vr.t .an::before,.vtable.thumbs .vr.t .bn::before{content:none}
+  .vtable.thumbs .vr.t .an.none::before{content:"A · нет";font-style:italic}
+  .vtable.thumbs .vr.t .bn.none::before{content:"B · нет";font-style:italic}
+  #pvDlg{padding:0}
+  #pvDlg .box{border-radius:0}
+  #pvDlg .pb2{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  #pvDlg .pc{border-right:0;border-bottom:1px solid var(--line)}
   .vr.t .n1{display:inline}
   .ddlist{min-width:260px;max-width:calc(100vw - 40px)}
   textarea{height:200px}
@@ -244,6 +278,10 @@ table.diag td.num{text-align:right}
   <div class="crumbs"></div>
   <div class="list"></div>
   <div class="foot"><button data-t="cancel">Отмена</button><button class="primary" data-t="pick" disabled>Выбрать</button></div>
+</div></div>
+<div id="pvDlg" hidden><div class="box">
+  <div class="ph"><b id="pvTitle"></b><button class="small" id="pvPrev" title="Предыдущий файл (←)">◀</button><button class="small" id="pvNext" title="Следующий файл (→)">▶</button><button class="small" id="pvClose">Закрыть</button></div>
+  <div class="pb2"><div class="pc" id="pvA"><div class="cap"></div><div class="img"></div></div><div class="pc" id="pvB"><div class="cap"></div><div class="img"></div></div></div>
 </div></div>
 <main>
   <div id="updateBanner" hidden></div>
@@ -289,6 +327,9 @@ table.diag td.num{text-align:right}
           <label>Потоков чтения <select id="setConc"><option>1</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
           <label>Режим <select id="setMode"><option value="auto">фоновый (Web Worker)</option><option value="main">основной поток</option></select></label>
         </div>
+        <h3 style="margin-top:14px">Миниатюры</h3>
+        <div class="hint">Хранятся в браузере (IndexedDB) и повторно не строятся. Сами файлы не изменяются.</div>
+        <div class="row"><span class="muted" id="thInfo">—</span><button class="small" id="thClear">Очистить миниатюры</button></div>
       </div>
       <div>
         <h3>Исключения</h3>
@@ -330,6 +371,7 @@ table.diag td.num{text-align:right}
     <div class="row" id="viewBar" hidden>
       <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
       <label><input type="checkbox" id="onlyDiff"> Только различия</label>
+      <label title="Картинки файлов: изображения, PDF, DXF, DWG, SolidWorks, Inventor. Щелчок — крупно"><input type="checkbox" id="thumbs"> Миниатюры</label>
       <span title="Сравнивать только файлы, лежащие прямо в выбранной папке, без подпапок">Без вложенных папок: <label><input type="checkbox" id="flatA"> A</label> <label><input type="checkbox" id="flatB"> B</label></span>
       <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:280px">
       <button class="small" id="expandAll">Развернуть все</button>
@@ -359,9 +401,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.6', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.7', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.7': ['Миниатюры (галочка над таблицей): изображения, PDF, DXF, DWG, SolidWorks, Inventor', 'Щелчок по миниатюре — крупный просмотр A и B рядом, ← → — соседние файлы', 'Миниатюры сохраняются в браузере и повторно не строятся; очистка — в Настройках'],
   '2.6': ['«Без вложенных папок» — отдельно для A и для B', 'Настройки → «Вид страницы»: какие блоки показывать и в каком порядке; «Настройки» — также в меню ☰', 'Идентичные файлы — обычным текстом с зелёным «=»', 'Плашки по порядку панелей: Только в A · Идентичны · Изменены · Только в B', 'Кнопка «Сканировать и сравнить» и в блоке деревьев'],
   '2.5': ['Исправлено: окно «Выбрать внутри A…» снова показывает подпапки'],
   '2.4': ['Два дерева папок над таблицей: A и B выбираются щелчком', 'Базовая папка — общая для обоих деревьев, у любого дерева можно задать свою', 'Кнопка ⟳ перечитывает открытые папки; последние выбранные папки раскрываются при запуске'],
@@ -567,7 +610,8 @@ const settings = {
   ext: '',
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
   onlyDiff: false,
-  view: 'two'
+  view: 'two',
+  thumbs: false
 };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
@@ -827,7 +871,7 @@ function refreshButtons() {
 
 let TREE_PICK = null;   // путь в дереве, если папка выбрана в дереве
 function setHandle(s, h) {
-  s.handle = h; s.result = null; s.viaParent = null; s.treePath = TREE_PICK;
+  s.handle = h; s.result = null; s.viaParent = null; s.treePath = TREE_PICK; s.fileMap = null;
   s.q('name').textContent = h.name;
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true;
   clearMsg(s);
@@ -1133,7 +1177,7 @@ async function loadTrees() {
 /* --- Закрыть папку / очистить всё --- */
 function clearSide(s) {
   if (s.job) s.job.cancel();
-  s.handle = null; s.result = null; s.inOther = null;
+  s.handle = null; s.result = null; s.inOther = null; s.fileMap = null;
   s.q('name').textContent = 'не выбрана';
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true; s.q('dirinput').value = '';
   clearMsg(s);
@@ -1179,7 +1223,7 @@ function loadFromInput(s) {
   const fl = s.q('dirinput').files;
   if (!fl || !fl.length) { log(`${s.id}: папка не выбрана или пустая`); return; }
   const t0 = performance.now();
-  const files = [], dirSet = new Set();
+  const files = [], dirSet = new Set(), fileMap = new Map();
   let root = '';
   for (const f of fl) {
     const rp = f.webkitRelativePath || f.name;
@@ -1187,12 +1231,13 @@ function loadFromInput(s) {
     if (!root) root = i > 0 ? rp.slice(0, i) : '(папка)';
     const p = i > 0 ? rp.slice(i + 1) : rp;
     files.push({ p, s: f.size, m: f.lastModified });
+    fileMap.set(p, f);
     const parts = p.split('/'); parts.pop();
     let acc = '';
     for (const part of parts) { acc = acc ? acc + '/' + part : part; dirSet.add(acc); }
   }
   const t = performance.now() - t0;
-  s.handle = null;
+  s.handle = null; s.fileMap = fileMap;
   s.q('name').textContent = root;
   s.result = { files, errors: [], dirs: dirSet.size, skippedDirs: 0, skippedFiles: 0, tList: t, tMeta: 0, tTotal: t, conc: 0,
     mode: 'выбор папки', root, when: Date.now(), scanMasks: [] };
@@ -1479,11 +1524,17 @@ const PHONE_MQ = window.matchMedia('(max-width: 640px)');
 let ROW_H = PHONE_MQ.matches ? 52 : 28;
 // ПК, «Две панели»: если есть файлы из других папок A — строки в две строчки (имя / папка A)
 function calcRowH() {
-  const tall = !PHONE_MQ.matches && settings.view !== 'list' && !!(CMP && CMP.moved);
+  const th = !!settings.thumbs;
+  const tall = !th && !PHONE_MQ.matches && settings.view !== 'list' && !!(CMP && CMP.moved);
   document.getElementById('vtable').classList.toggle('tall', tall);
-  return PHONE_MQ.matches ? 52 : tall ? 46 : 28;
+  document.getElementById('vtable').classList.toggle('thumbs', th);
+  if (th) { GROUP_H = PHONE_MQ.matches ? 44 : 32; return PHONE_MQ.matches ? (settings.view === 'list' ? 100 : 104) : 64; }
+  const h = PHONE_MQ.matches ? 52 : tall ? 46 : 28;
+  GROUP_H = h; return h;
 }
-const V = { rows: [], raf: 0 };
+let GROUP_H = ROW_H;
+// V.off[i] — верх строки i (строки папок и файлов могут быть разной высоты)
+const V = { rows: [], raf: 0, off: new Float64Array(1) };
 
 function recompute() {
   const ready = S.A.result && S.B.result;
@@ -1595,8 +1646,11 @@ function buildRows() {
   }
   V.rows = rows;
   ROW_H = calcRowH();
+  const off = new Float64Array(rows.length + 1);
+  for (let i = 0; i < rows.length; i++) off[i + 1] = off[i] + (rows[i].t === 'g' ? GROUP_H : ROW_H);
+  V.off = off;
   document.getElementById('rowInfo').textContent = `показано файлов: ${num(shown)} из ${num(CMP.pairs.length)}`;
-  document.getElementById('vinner').style.height = rows.length * ROW_H + 'px';
+  document.getElementById('vinner').style.height = off[rows.length] + 'px';
 }
 
 const SYM = { same: '=', chg: '≠', new: '+', del: '−', amb: '?' };
@@ -1616,8 +1670,9 @@ function fitCell(el) {
   }
   set(lo);
 }
-function rowTwo(p) {
-  const a = p.a, b = p.b;
+function rowTwo(p, i) {
+  const a = p.a, b = p.b, th = settings.thumbs;
+  const tb = c => th ? `<span class="thb" data-i="${i}" data-s="${c}"></span>` : '';
   const moved = a && b && a.p.toLowerCase() !== b.p.toLowerCase();
   const fold = (x, c) => (moved && c === 'a') ? `<span class="fold">папка A: ${esc(splitPath(x.p).dir || 'корень')}</span>` : ''; // файл в другой папке A — папка второй строкой
   if (p.status === 'amb') {
@@ -1625,10 +1680,13 @@ function rowTwo(p) {
     return `<div class="vr t st-amb" title="${esc(p.b.p + ' — ' + p.note)}">` +
       `<div class="pa an" data-full="${esc(t)}" style="font-style:italic">${esc(t)}</div><div class="pa as"></div><div class="pa ad"></div>` +
       `<div class="mid">?</div>` +
-      `<div class="pb bn" data-full="${esc(splitPath(p.b.p).name)}">${esc(splitPath(p.b.p).name)}</div><div class="pb bs num">${num(p.b.s)}</div><div class="pb bd">${fmtDate(p.b.m)}</div></div>`;
+      (th ? `<div class="pb bn">${tb('b')}<span class="nt" data-full="${esc(splitPath(p.b.p).name)}"><span class="n1">${esc(splitPath(p.b.p).name)}</span></span></div>`
+        : `<div class="pb bn" data-full="${esc(splitPath(p.b.p).name)}">${esc(splitPath(p.b.p).name)}</div>`) +
+      `<div class="pb bs num">${num(p.b.s)}</div><div class="pb bd">${fmtDate(p.b.m)}</div></div>`;
   }
   const side = (x, c) => x
-    ? `<div class="p${c} ${c}n" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</div>` +
+    ? (th ? `<div class="p${c} ${c}n">${tb(c)}<span class="nt" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</span></div>`
+        : `<div class="p${c} ${c}n" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</div>`) +
       `<div class="p${c} ${c}s num${p.sizeDiff ? ' dif' : ''}">${num(x.s)}</div>` +
       `<div class="p${c} ${c}d${p.dateDiff ? ' dif' : ''}">${fmtDate(x.m)}</div>`
     : `<div class="p${c} ${c}n none"></div><div class="p${c} ${c}s none"></div><div class="p${c} ${c}d none"></div>`;
@@ -1638,19 +1696,20 @@ function rowTwo(p) {
     `<div class="mid">${SYM[p.status]}${p.reason ? `<span class="why">${SHORT_WHY[p.reason] || ''}</span>` : ''}</div>` +
     side(b, 'b') + '</div>';
 }
-function rowHTML(r) {
+function rowHTML(r, i) {
   if (r.t === 'g') {
     const g = r.g;
     return `<div class="vr g" data-g="${esc(g.key)}"><span class="tw">${r.collapsed ? '▸' : '▾'}</span>` +
       `<span class="path">${esc(g.dir || '(корень папки)')}</span>` +
       `<span class="muted" style="font-weight:400">· файлов ${num(g.all)}${g.diff ? ` · различий ${num(g.diff)}` : ''}</span></div>`;
   }
-  if (settings.view !== 'list') return rowTwo(r.pr);
+  if (settings.view !== 'list') return rowTwo(r.pr, i);
   const p = r.pr, a = p.a, b = p.b;
   const tip = (b || a).p + (p.reason ? ' — отличается: ' + p.reason : '');
   return `<div class="vr f st-${p.status}" title="${esc(tip)}">` +
     `<div class="stc">${STATUS[p.status]}${p.reason ? ` <span class="muted" style="font-weight:400">(${p.reason})</span>` : ''}</div>` +
-    `<div class="nm" data-full="${esc(p.name)}">${esc(p.name)}</div>` +
+    (settings.thumbs ? `<div class="nm"><span class="thb" data-i="${i}" data-s="a"></span><span class="thb" data-i="${i}" data-s="b"></span><span class="nt" data-full="${esc(p.name)}">${esc(p.name)}</span></div>`
+      : `<div class="nm" data-full="${esc(p.name)}">${esc(p.name)}</div>`) +
     `<div class="num sa${p.sizeDiff ? ' dif' : ''}">${a ? num(a.s) : ''}</div>` +
     `<div class="num sb${p.sizeDiff ? ' dif' : ''}">${b ? num(b.s) : '' }</div>` +
     `<div class="da${p.dateDiff ? ' dif' : ''}">${a ? fmtDate(a.m) : ''}</div>` +
@@ -1662,14 +1721,16 @@ function renderRows() {
   const vp = document.getElementById('vp');
   const content = document.getElementById('vcontent');
   if (!V.rows.length) { content.style.transform = ''; content.innerHTML = '<div class="empty">Нет файлов для показа с текущими фильтрами.</div>'; return; }
-  const top = vp.scrollTop, h = vp.clientHeight || 600;
-  const start = Math.max(0, Math.floor(top / ROW_H) - 10);
-  const end = Math.min(V.rows.length, Math.ceil((top + h) / ROW_H) + 10);
-  content.style.transform = `translateY(${start * ROW_H}px)`;
+  const top = vp.scrollTop, h = vp.clientHeight || 600, off = V.off, n = V.rows.length;
+  const at = y => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (off[m] <= y) lo = m; else hi = m - 1; } return lo; };
+  const start = Math.max(0, at(top) - 10);
+  const end = Math.min(n, at(top + h) + 11);
+  content.style.transform = `translateY(${off[start]}px)`;
   let html = '';
-  for (let i = start; i < end; i++) html += rowHTML(V.rows[i]);
+  for (let i = start; i < end; i++) html += rowHTML(V.rows[i], i);
   content.innerHTML = html;
   if (PHONE_MQ.matches) content.querySelectorAll('[data-full]').forEach(fitCell);
+  if (settings.thumbs) fillThumbs(content);
 }
 
 function renderDiag() {
@@ -1706,7 +1767,12 @@ function initResultsUI() {
     if (!V.raf) V.raf = requestAnimationFrame(() => { V.raf = 0; renderRows(); });
   });
   window.addEventListener('resize', () => { if (CMP) renderRows(); });
+  const thCb = document.getElementById('thumbs');
+  thCb.checked = !!settings.thumbs;
+  thCb.onchange = () => { settings.thumbs = thCb.checked; saveSettings(); log('Миниатюры: ' + (thCb.checked ? 'да' : 'нет')); if (CMP) { buildRows(); renderRows(); } };
   document.getElementById('vcontent').addEventListener('click', e => {
+    const t = e.target.closest('.thb[data-k]');
+    if (t) { openPreview(+t.dataset.i); return; }
     const g = e.target.closest('.vr.g'); if (!g) return;
     const k = g.dataset.g;
     if (view.collapsed.has(k)) view.collapsed.delete(k); else view.collapsed.add(k);
@@ -1733,8 +1799,291 @@ function initResultsUI() {
   view.st.same = !settings.onlyDiff;
   for (const k of settings.hide) if (k in view.st && k !== 'same') view.st[k] = false;
   PHONE_MQ.addEventListener('change', () => {
-    ROW_H = PHONE_MQ.matches ? 52 : 28;
+    ROW_H = calcRowH();
     if (CMP) { buildRows(); renderRows(); }
+  });
+}
+
+/* =====================================================================
+   БЛОК 9а. МИНИАТЮРЫ И КРУПНЫЙ ПРОСМОТР
+   Картинки строятся в фоновом потоке (thumbs.js), PDF — через pdf.js
+   (lib/pdfjs, загружается только при первом PDF). Готовые миниатюры
+   хранятся в IndexedDB 'sravnenie-thumbs' (не в localStorage), ключ —
+   имя + размер + дата файла: одинаковый файл в A и B строится один раз.
+   ===================================================================== */
+const THUMB_EXT = { img: /^(jpe?g|jfif|png|gif|webp|bmp|avif|ico)$/, pdf: /^pdf$/, dxf: /^dxf$/, dwg: /^dwg$/, sw: /^sld(prt|asm|drw)$/, inv: /^(ipt|iam|idw|ipn)$/ };
+function thumbKind(p) {
+  const e = extOf(p);
+  for (const k in THUMB_EXT) if (THUMB_EXT[k].test(e)) return k;
+  return null;
+}
+const THUMB = {
+  ver: 1, max: 160, limit: 3,
+  mem: new Map(),        // ключ → URL картинки | '' (превью нет) | '!' (ошибка)
+  inflight: new Map(),   // ключ → Promise
+  queue: [], active: 0, pdfActive: 0, visible: new Set(),
+  pool: [], seq: 0, jobs: new Map(), noWorker: false, errLogged: 0
+};
+const thumbKey = (x, kind) => `${THUMB.ver}|${kind}|${splitPath(x.p).name.toLowerCase()}|${x.s}|${x.m}`;
+
+const TDB = {
+  p: null, puts: 0,
+  open() {
+    if (!this.p) this.p = new Promise((res, rej) => {
+      const r = indexedDB.open('sravnenie-thumbs', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('t').createIndex('at', 'at');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this.p;
+  },
+  async req(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('t', mode); let out;
+      const r = fn(tx.objectStore('t'));
+      if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  },
+  get(k) { return this.req('readonly', st => st.get(k)); },
+  async put(k, blob) {
+    await this.req('readwrite', st => st.put({ b: blob || null, at: Date.now(), sz: blob ? blob.size : 0 }, k));
+    if (++this.puts % 200 === 0) this.trim().catch(() => {});
+  },
+  count() { return this.req('readonly', st => st.count()); },
+  clear() { return this.req('readwrite', st => st.clear()); },
+  async trim(limit = 30000) {            // самые старые удаляются, если миниатюр больше лимита
+    const n = await this.count(); if (n <= limit) return;
+    let del = n - limit + 2000;
+    const db = await this.open();
+    await new Promise(res => {
+      const tx = db.transaction('t', 'readwrite');
+      tx.objectStore('t').index('at').openCursor().onsuccess = e => { const c = e.target.result; if (c && del-- > 0) { c.delete(); c.continue(); } };
+      tx.oncomplete = tx.onerror = () => res();
+    });
+  },
+  async info() {
+    const db = await this.open();
+    return new Promise(res => {
+      let n = 0, bytes = 0;
+      const tx = db.transaction('t');
+      tx.objectStore('t').openCursor().onsuccess = e => { const c = e.target.result; if (c) { n++; bytes += c.value.sz || 0; c.continue(); } };
+      tx.oncomplete = () => res({ n, bytes }); tx.onerror = () => res(null);
+    });
+  }
+};
+
+// Файл по пути внутри выбранной папки
+async function fileOf(s, p) {
+  if (s.fileMap) { const f = s.fileMap.get(p); if (!f) throw new Error('файл не найден'); return f; }
+  if (!s.handle) throw new Error('папка закрыта');
+  if (!s.dirCache || s.dirCache.h !== s.handle) s.dirCache = { h: s.handle, m: new Map() };
+  const parts = p.split('/'), name = parts.pop();
+  let dir = s.handle, acc = '';
+  for (const part of parts) {
+    acc = acc ? acc + '/' + part : part;
+    let d = s.dirCache.m.get(acc);
+    if (!d) { d = await dir.getDirectoryHandle(part); s.dirCache.m.set(acc, d); }
+    dir = d;
+  }
+  return (await dir.getFileHandle(name)).getFile();
+}
+
+// Фоновые потоки
+function thumbWorker() {
+  if (THUMB.noWorker) return null;
+  if (THUMB.pool.length < 2) {
+    try {
+      const w = new Worker('thumbs.js');
+      w.busy = 0;
+      w.onmessage = ev => { const j = THUMB.jobs.get(ev.data.id); if (!j) return; THUMB.jobs.delete(ev.data.id); clearTimeout(j.t); w.busy--; if (ev.data.err) j.rej(new Error(ev.data.err)); else j.res(ev.data.blob || null); };
+      w.onerror = ev => { ev.preventDefault(); log('Миниатюры: сбой фонового потока — ' + (ev.message || 'без описания')); };
+      THUMB.pool.push(w);
+    } catch (e) { THUMB.noWorker = true; log('Миниатюры: фоновый поток не создан (' + e.name + ')'); return null; }
+  }
+  return THUMB.pool.reduce((a, b) => (b.busy < a.busy ? b : a));
+}
+function workerMake(file, kind, max, big) {
+  return new Promise((res, rej) => {
+    const w = thumbWorker(); if (!w) { rej(new Error('фоновый поток недоступен')); return; }
+    const id = ++THUMB.seq;
+    const t = setTimeout(() => {               // зависший файл: поток заменяется новым
+      THUMB.jobs.delete(id); w.terminate(); THUMB.pool = THUMB.pool.filter(x => x !== w);
+      for (const [k, j] of THUMB.jobs) if (j.w === w) { THUMB.jobs.delete(k); clearTimeout(j.t); j.rej(new Error('поток перезапущен')); }
+      rej(new Error('превышено время (60 с)'));
+    }, 60000);
+    THUMB.jobs.set(id, { res, rej, t, w }); w.busy++;
+    w.postMessage({ id, file, kind, max, big });
+  });
+}
+
+// PDF: первая страница через pdf.js
+let PDFJS = null;
+function pdfLib() {
+  if (!PDFJS) PDFJS = import('./lib/pdfjs/pdf.min.mjs').then(m => {
+    m.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href;
+    log('Миниатюры: pdf.js загружен');
+    return m;
+  }).catch(e => { PDFJS = null; throw e; });
+  return PDFJS;
+}
+async function pdfMake(file, max) {
+  const lib = await pdfLib();
+  const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, enableXfa: false });
+  try {
+    const doc = await task.promise;
+    const page = await doc.getPage(1);
+    const v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(max / Math.max(v1.width, v1.height), 8) });
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(vp.width)); cv.height = Math.max(1, Math.round(vp.height));
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    return await new Promise(r => cv.toBlob(r, 'image/webp', 0.85));
+  } finally { task.destroy(); }
+}
+
+function setThumbEl(el, v) {
+  el.classList.remove('wait', 'none');
+  if (v === undefined) { el.classList.add('wait'); el.textContent = '…'; el.title = 'строится миниатюра'; }
+  else if (v === '') { el.classList.add('none'); el.textContent = 'нет превью'; el.title = 'В файле нет картинки-превью'; }
+  else if (v === '!') { el.classList.add('none'); el.textContent = 'ошибка'; el.title = 'Не удалось построить миниатюру (подробности в журнале)'; }
+  else { el.innerHTML = `<img src="${v}" alt="">`; el.title = 'Щелчок — крупно'; }
+}
+function paintThumb(key) {
+  const v = THUMB.mem.get(key);
+  document.querySelectorAll('#vcontent .thb[data-k]').forEach(el => { if (el.dataset.k === key) setThumbEl(el, v); });
+}
+function memPut(key, v) {
+  THUMB.mem.set(key, v);
+  if (THUMB.mem.size > 3000) {                 // освобождаем память: самые давние, которых нет на экране
+    for (const [k, u] of THUMB.mem) {
+      if (THUMB.mem.size <= 2500) break;
+      if (THUMB.visible.has(k)) continue;
+      if (u && u !== '!') URL.revokeObjectURL(u);
+      THUMB.mem.delete(k);
+    }
+  }
+}
+function fillThumbs(content) {
+  THUMB.visible = new Set();
+  content.querySelectorAll('.thb').forEach(el => {
+    const r = V.rows[+el.dataset.i];
+    const x = r && r.pr && r.pr[el.dataset.s];
+    if (!x) { el.className = 'thb empty'; return; }
+    const kind = thumbKind(x.p);
+    if (!kind) { el.classList.add('na'); el.textContent = (extOf(x.p) || '—').slice(0, 5).toUpperCase(); el.title = 'Для этого типа миниатюры нет'; return; }
+    const key = thumbKey(x, kind);
+    el.dataset.k = key; THUMB.visible.add(key);
+    if (THUMB.mem.has(key)) { setThumbEl(el, THUMB.mem.get(key)); return; }
+    setThumbEl(el, undefined);
+    thumbWant(key, el.dataset.s === 'a' ? S.A : S.B, x, kind);
+  });
+  // в очереди остаются только те, что на экране
+  THUMB.queue = THUMB.queue.filter(j => { if (THUMB.visible.has(j.key)) return true; THUMB.inflight.delete(j.key); return false; });
+  thumbPump();
+}
+function thumbWant(key, side, x, kind) {
+  if (THUMB.inflight.has(key)) return;
+  THUMB.inflight.set(key, true);
+  THUMB.queue.push({ key, side, x, kind });
+}
+function thumbPump() {
+  while (THUMB.active < THUMB.limit && THUMB.queue.length) {
+    let i = THUMB.queue.length - 1;
+    while (i >= 0 && THUMB.queue[i].kind === 'pdf' && THUMB.pdfActive) i--;   // PDF — по одному
+    if (i < 0) return;
+    const j = THUMB.queue.splice(i, 1)[0];
+    runThumb(j);
+  }
+}
+async function runThumb(j) {
+  THUMB.active++; if (j.kind === 'pdf') THUMB.pdfActive++;
+  try {
+    let rec = null;
+    try { rec = await TDB.get(j.key); } catch (e) {}
+    if (rec) memPut(j.key, rec.b ? URL.createObjectURL(rec.b) : '');
+    else {
+      const file = await fileOf(j.side, j.x.p);
+      const blob = j.kind === 'pdf' ? await pdfMake(file, THUMB.max) : await workerMake(file, j.kind, THUMB.max, false);
+      memPut(j.key, blob ? URL.createObjectURL(blob) : '');
+      TDB.put(j.key, blob).catch(() => {});
+    }
+  } catch (e) {
+    memPut(j.key, '!');
+    if (THUMB.errLogged++ < 20) log(`Миниатюра «${j.x.p}»: ${e.name || 'Error'}: ${e.message || e}`);
+  } finally {
+    THUMB.active--; if (j.kind === 'pdf') THUMB.pdfActive--;
+    THUMB.inflight.delete(j.key);
+    paintThumb(j.key);
+    thumbPump();
+  }
+}
+async function thumbsInfo() {
+  const el = document.getElementById('thInfo');
+  try { const r = await TDB.info(); el.textContent = r ? `в кэше: ${num(r.n)} шт., ${fmtSize(r.bytes)}` : '—'; }
+  catch (e) { el.textContent = 'кэш недоступен (' + e.name + ')'; }
+}
+async function clearThumbs() {
+  try { await TDB.clear(); } catch (e) {}
+  for (const u of THUMB.mem.values()) if (u && u !== '!') URL.revokeObjectURL(u);
+  THUMB.mem.clear();
+  log('Миниатюры: кэш очищен');
+  thumbsInfo();
+  if (CMP && settings.thumbs) renderRows();
+}
+
+/* --- крупный просмотр: A и B рядом --- */
+const PV = { i: -1, urls: [] };
+function pvRevoke() { for (const u of PV.urls) URL.revokeObjectURL(u); PV.urls = []; }
+function closePreview() { document.getElementById('pvDlg').hidden = true; PV.i = -1; pvRevoke(); }
+function pvStep(d) {
+  for (let i = PV.i + d; i >= 0 && i < V.rows.length; i += d) if (V.rows[i].t === 'f') { openPreview(i); return; }
+}
+async function openPreview(i) {
+  const r = V.rows[i]; if (!r || r.t !== 'f') return;
+  PV.i = i; pvRevoke();
+  const pr = r.pr;
+  document.getElementById('pvDlg').hidden = false;
+  document.getElementById('pvTitle').textContent = `${SYM[pr.status]} ${pr.name} — ${SYM_TIP[pr.status]}${pr.reason ? ': ' + pr.reason : ''}`;
+  for (const c of ['a', 'b']) {
+    const box = document.getElementById(c === 'a' ? 'pvA' : 'pvB');
+    const cap = box.querySelector('.cap'), img = box.querySelector('.img');
+    const x = pr[c], L = c === 'a' ? 'A' : 'B';
+    if (!x) { cap.textContent = `${L}: нет файла`; img.textContent = ''; continue; }
+    cap.textContent = `${L}: ${x.p} · ${fmtSize(x.s)} · ${fmtDate(x.m)}`; cap.title = cap.textContent;
+    const kind = thumbKind(x.p);
+    if (!kind) { img.textContent = 'Просмотра для этого типа файлов нет'; continue; }
+    img.textContent = 'Загрузка…';
+    (async () => {
+      try {
+        const file = await fileOf(c === 'a' ? S.A : S.B, x.p);
+        const blob = kind === 'img' ? file : kind === 'pdf' ? await pdfMake(file, 1600) : await workerMake(file, kind, 1400, true);
+        if (PV.i !== i) return;
+        if (!blob) { img.textContent = 'В файле нет картинки-превью'; return; }
+        const u = URL.createObjectURL(blob); PV.urls.push(u);
+        img.innerHTML = `<img src="${u}" alt="">`;
+      } catch (e) {
+        if (PV.i !== i) return;
+        img.textContent = 'Не удалось показать: ' + (e.message || e.name);
+        log(`Просмотр «${x.p}»: ${e.name}: ${e.message}`);
+      }
+    })();
+  }
+}
+function initThumbsUI() {
+  document.getElementById('thClear').onclick = clearThumbs;
+  document.getElementById('settingsCard').addEventListener('toggle', e => { if (e.target.open) thumbsInfo(); });
+  document.getElementById('pvClose').onclick = closePreview;
+  document.getElementById('pvPrev').onclick = () => pvStep(-1);
+  document.getElementById('pvNext').onclick = () => pvStep(1);
+  document.getElementById('pvDlg').onclick = e => { if (e.target.id === 'pvDlg') closePreview(); };
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('pvDlg').hidden) return;
+    if (e.key === 'Escape') closePreview();
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pvStep(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pvStep(-1); }
   });
 }
 
@@ -1905,6 +2254,7 @@ document.getElementById('btnCopy').onclick = copyReport;
 document.getElementById('verLabel').textContent = `этап 1 · ${APP_VERSION}`;
 initSettingsUI();
 initResultsUI();
+initThumbsUI();
 initTrees();
 renderResults();
 showWhatsNew();

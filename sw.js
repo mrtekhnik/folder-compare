@@ -4,9 +4,13 @@
 // Новая версия скачивается целиком и ЖДЁТ нажатия «Обновить» (skipWaiting только по команде).
 // Удаляются только свои старые кэши (sravnenie-*): на домене mrtekhnik.github.io живут и другие приложения.
 const PREFIX = 'sravnenie-';
-const VERSION = '2.6';
+const VERSION = '2.7';
 const CACHE = PREFIX + VERSION;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './thumbs.js'];
+// pdf.js (≈1,7 МБ): путь содержит номер версии библиотеки, поэтому при обновлении приложения
+// копируется из своего прошлого кэша, а не скачивается заново.
+const LIB = ['./lib/pdfjs/pdf.min.mjs', './lib/pdfjs/pdf.worker.min.mjs'];
+const LIB_VER = '6.5.438';
 
 // показывается, только если сохранённой копии нет и сети нет
 const OFFLINE_PAGE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Сравнение папок и файлов</title>'
@@ -16,7 +20,19 @@ const OFFLINE_PAGE = '<!doctype html><meta charset="utf-8"><meta name="viewport"
 
 self.addEventListener('install', e => {
   // Новая версия скачивается в новый кэш и ждёт, пока пользователь нажмёт «Обновить».
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+    const old = (await caches.keys()).filter(k => k.startsWith(PREFIX) && k !== CACHE);
+    for (const f of LIB) {
+      const key = f + '?v=' + LIB_VER;
+      let hit = null;
+      for (const k of old) { hit = await (await caches.open(k)).match(key); if (hit) break; }
+      if (!hit) hit = await fetch(new Request(f, { cache: 'reload' }));
+      if (!hit || !hit.ok) throw new Error('не загружен ' + f);
+      await c.put(key, hit);
+    }
+  })());
 });
 
 self.addEventListener('message', e => {
@@ -38,12 +54,13 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     try {
       const cache = await caches.open(CACHE);
-      const key = nav ? './index.html' : req;
-      let hit = await cache.match(key, { ignoreSearch: true });
+      const lib = LIB.find(f => new URL(f, location.href).pathname === new URL(req.url).pathname);
+      const key = nav ? './index.html' : lib ? lib + '?v=' + LIB_VER : req;
+      let hit = await cache.match(key, { ignoreSearch: !lib });
       // запасной путь: копия из своего кэша прошлой версии (только sravnenie-*, чужие кэши не смотрим)
       if (!hit) {
         for (const k of (await caches.keys()).filter(k => k.startsWith(PREFIX) && k !== CACHE)) {
-          hit = await (await caches.open(k)).match(key, { ignoreSearch: true });
+          hit = await (await caches.open(k)).match(key, { ignoreSearch: !lib });
           if (hit) break;
         }
       }

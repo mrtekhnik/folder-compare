@@ -7,7 +7,7 @@ const NEW = process.argv[2], OLD = process.argv[3], ONLY_B = process.argv[4] ===
 const [, CUR, CUR_DATE] = fs.readFileSync(path.join(NEW, 'index.html'), 'utf8').match(/const APP_VERSION = '([^']+)', APP_DATE = '([^']+)'/);
 const N1 = CUR + '.1', N2 = CUR + '.2';
 let ROOT = null; const PORT = 8790;
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript' };
 const srv = http.createServer((q, r) => {
   let u = decodeURIComponent(q.url.split('?')[0]);
   if (u === '/blank.html') { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end('<!doctype html><title>blank</title>'); return; }
@@ -21,7 +21,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fcupd-'));
 function publish(src, ver, date) { // копия src с подменой версии
   const dst = fs.mkdtempSync(path.join(tmp, 'v'));
-  for (const f of fs.readdirSync(src)) if (fs.statSync(path.join(src, f)).isFile()) fs.copyFileSync(path.join(src, f), path.join(dst, f));
+  for (const f of fs.readdirSync(src)) { const fp = path.join(src, f); if (fs.statSync(fp).isFile()) fs.copyFileSync(fp, path.join(dst, f)); else if (f === 'lib') fs.cpSync(fp, path.join(dst, f), { recursive: true }); }
   const ixp = path.join(dst, 'index.html');
   fs.writeFileSync(ixp, fs.readFileSync(ixp, 'utf8').replace("'serviceWorker' in navigator && location.protocol === 'https:'", "'serviceWorker' in navigator"));
   if (ver) {
