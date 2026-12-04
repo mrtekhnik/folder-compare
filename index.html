@@ -319,9 +319,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.1', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.2', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.2': ['«Выбрать папку…» — снова окно Chrome с запоминанием; у A и B одно общее место открытия окна', 'Окно Windows (полный список, без запоминания) — ссылкой под кнопками'],
   '2.1': ['«Выбрать папку…» читает папку всегда полностью (Chrome через прежнее окно иногда отдавал не все файлы)', 'Папка B внутри A определяется и по содержимому', 'Перетащенные папки запоминаются в «Недавних»'],
   '2.0': ['Если B лежит внутри A — B читается через A: список файлов полный, как бы B ни была выбрана (обход сбоя Chrome, когда через «Выбрать папку…» видна только часть файлов)'],
   '1.9': ['Если файл найден в другой папке A — папка показана второй строкой под именем'],
@@ -732,7 +733,7 @@ function sideHTML(id) {
       <button data-act="scan" class="primary" disabled>Сканировать</button>
       <button data-act="cancel" disabled>Отмена</button>
     </div>
-    <div class="hint"><span class="dragtxt">Или перетащите папку сюда из Проводника — так она запомнится в «Недавних».</span></div>
+    <div class="hint"><span class="dragtxt">Или перетащите папку сюда из Проводника · </span><a href="#" data-act="pick2">через окно Windows</a> (полный список, без запоминания)</div>
     <input type="file" data-f="dirinput" webkitdirectory multiple hidden>
     <div class="row"><span class="muted">Папка:</span><span class="path" data-f="name">не выбрана</span></div>
     <div class="where" data-f="where"></div>
@@ -943,9 +944,28 @@ function clearAll() {
   updateRelation(); refreshButtons(); log('Очищено всё');
 }
 
+// Окно выбора Chrome. У A и B одно общее запомненное место (id 'cmp'):
+// раньше у каждой стороны было своё, и окно B открывалось по другому пути к той же папке.
+async function pick(s) {
+  log(`${s.id}: открываю окно выбора папки Chrome`);
+  try {
+    const h = await window.showDirectoryPicker({ id: 'cmp', mode: 'read' });
+    log(`${s.id}: Chrome вернул папку «${h.name}»`);
+    setHandle(s, h);
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      log(`${s.id}: выбор прерван — ${e.message || 'без описания'}`);
+      showMsg(s, 'warn', 'Папка не выбрана (окно закрыто или Chrome прервал выбор).', 'Открыть через окно Windows', () => openFallback(s));
+      return;
+    }
+    showMsg(s, 'err', explainError(e));
+    log(`${s.id}: ошибка выбора папки — ${e.name}: ${e.message}`);
+  }
+}
+
 function openFallback(s) {
   if (s.job) return;
-  log(`${s.id}: открываю окно выбора папки`);
+  log(`${s.id}: открываю окно Windows`);
   const inp = s.q('dirinput');
   inp.value = '';
   inp.click();
@@ -1591,8 +1611,8 @@ function setupMenu() {
 
 for (const s of sides) {
   setupDrop(s);
-  // Кнопка читает папку через обычное окно выбора папки Windows: так список файлов всегда полный
-  s.btn('pick').onclick = () => openFallback(s);
+  s.btn('pick').onclick = () => (SUPPORTED ? pick(s) : openFallback(s));
+  s.btn('pick2').onclick = e => { e.preventDefault(); openFallback(s); };
   s.q('dirinput').onchange = () => loadFromInput(s);
   s.btn('recent').onclick = e => { e.stopPropagation(); toggleRecent(s); };
   s.btn('close').onclick = () => closeSide(s);
