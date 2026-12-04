@@ -77,6 +77,10 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .chip.off{opacity:.4;text-decoration:line-through}
 .chip.same{color:var(--same)} .chip.chg{color:var(--chg);background:var(--chg-bg)}
 .chip.new{color:var(--new);background:var(--new-bg)} .chip.del{color:var(--del);background:var(--del-bg)}
+.chip.amb{color:#6d28d9;background:#f5f3ff}
+.vr.t.st-amb .pb{background:#f5f3ff} .vr.t.st-amb .mid{color:#6d28d9}
+.vr.st-amb{background:#f5f3ff} .vr.st-amb .stc{color:#6d28d9;font-weight:600}
+.vr.t .an .fold{color:var(--muted)}
 .vwrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;margin-top:10px}
 .vtable{min-width:980px}
 .vtable.two{min-width:1120px}
@@ -214,7 +218,12 @@ table.diag td.num{text-align:right}
     <div class="set-grid">
       <div>
         <h3>Критерии</h3>
-        <div class="row"><label><input type="checkbox" checked disabled> Относительный путь и имя (всегда)</label></div>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px">
+          <span>Сопоставлять файлы:</span>
+          <label><input type="radio" name="cMatch" value="path"> по пути — подпапки и имя совпадают</label>
+          <label><input type="radio" name="cMatch" value="name"> по имени файла — папки не важны</label>
+        </div>
+        <div class="hint">«По имени» — когда в B файлы проекта собраны в другие папки (пакет извещения, выборка).</div>
         <div class="row"><label><input type="checkbox" id="cSize"> Размер</label></div>
         <div class="row"><label><input type="checkbox" id="cDate"> Дата изменения, допуск</label>
           <input type="number" id="cTol" min="0" max="86400" step="1" style="width:80px"> <span class="muted">с</span></div>
@@ -275,9 +284,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '1.5', APP_DATE = '17.11.2026';
+const APP_VERSION = '1.6', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '1.6': ['Сопоставление «по имени файла»: папки не важны — для проверки пакета извещения по проекту', 'Статус «Неоднозначно», если в A несколько файлов с таким именем и ни один не совпал'],
   '1.5': ['Результат в две панели: слева папка A, справа B, одинаковые файлы — напротив друг друга', 'Переключатель «Две панели / Список»'],
   '1.4': ['Раскладка для телефона: шапка в одну строку, кнопки во всю ширину, таблица без горизонтальной прокрутки'],
   '1.3': ['Новая версия больше не ставится сама: она ждёт, пока вы нажмёте «Обновить»', 'Меню: «Проверить обновления» и номер версии'],
@@ -467,6 +477,7 @@ const SETTINGS_KEY = 'folder-compare-settings-v1';
 const settings = {
   conc: 8, mode: 'auto',
   size: true, date: true, tol: 2,
+  match: 'path',
   ext: '',
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
   onlyDiff: false,
@@ -579,7 +590,7 @@ function filterSide(files, match, extSet) {
    на следующих этапах добавятся rule / manual / guess.
    ===================================================================== */
 const STATUS = {
-  same: 'Идентичен', chg: 'Изменён', new: 'Новый', del: 'Удалён'
+  same: 'Идентичен', chg: 'Изменён', new: 'Новый', del: 'Удалён', amb: 'Неоднозначно'
 };
 function splitPath(p) {
   const i = p.lastIndexOf('/');
@@ -594,27 +605,56 @@ function comparePair(a, b, cfg) {
   return { status, reason, dd, sizeDiff, dateDiff };
 }
 function compareSets(A, B, cfg) {
-  const mapA = new Map();
-  for (const x of A) mapA.set(x.p.toLowerCase(), x);
-  const seen = new Set();
   const pairs = [];
   const mk = (a, b, extra) => {
     const p = (b || a).p;
     const sp = splitPath(p);
-    return Object.assign({ key: p.toLowerCase(), a, b, conf: a && b ? 'exact' : null,
-      dir: sp.dir, dirKey: sp.dir.toLowerCase(), name: sp.name, pathL: p.toLowerCase(),
+    return Object.assign({ key: p.toLowerCase(), a, b, conf: a && b ? 'exact' : null, note: '',
+      dir: sp.dir, dirKey: sp.dir.toLowerCase(), name: sp.name,
+      pathL: (p + (a && b && a.p !== b.p ? '\n' + a.p : '')).toLowerCase(),
       reason: '', dd: 0, sizeDiff: false, dateDiff: false }, extra);
   };
-  for (const y of B) {
-    const k = y.p.toLowerCase();
-    const x = mapA.get(k);
-    if (x) { seen.add(k); pairs.push(mk(x, y, comparePair(x, y, cfg))); }
-    else pairs.push(mk(null, y, { status: 'new' }));
+  if (cfg.match === 'name') {
+    // По имени файла: папки не важны. Несколько файлов A с тем же именем — берём идентичный,
+    // если такого нет — «неоднозначно» (молча не сопоставляем).
+    const byName = new Map();
+    for (const x of A) {
+      const k = splitPath(x.p).name.toLowerCase();
+      if (!byName.has(k)) byName.set(k, []);
+      byName.get(k).push(x);
+    }
+    const namesB = new Set();
+    for (const y of B) {
+      const k = splitPath(y.p).name.toLowerCase();
+      namesB.add(k);
+      const cands = byName.get(k) || [];
+      if (!cands.length) { pairs.push(mk(null, y, { status: 'new' })); continue; }
+      if (cands.length === 1) { pairs.push(mk(cands[0], y, comparePair(cands[0], y, cfg))); continue; }
+      const same = cands.filter(x => comparePair(x, y, cfg).status === 'same');
+      if (same.length) {
+        pairs.push(mk(same[0], y, Object.assign(comparePair(same[0], y, cfg),
+          { note: `в A ещё ${cands.length - 1} с таким именем: ` + cands.filter(x => x !== same[0]).map(x => x.p).join('; ') })));
+      } else {
+        pairs.push(mk(null, y, { status: 'amb', cands,
+          note: `в A ${cands.length} файла с таким именем, ни один не совпал: ` + cands.map(x => x.p).join('; ') }));
+      }
+    }
+    for (const x of A) if (!namesB.has(splitPath(x.p).name.toLowerCase())) pairs.push(mk(x, null, { status: 'del' }));
+  } else {
+    const mapA = new Map();
+    for (const x of A) mapA.set(x.p.toLowerCase(), x);
+    const seen = new Set();
+    for (const y of B) {
+      const k = y.p.toLowerCase();
+      const x = mapA.get(k);
+      if (x) { seen.add(k); pairs.push(mk(x, y, comparePair(x, y, cfg))); }
+      else pairs.push(mk(null, y, { status: 'new' }));
+    }
+    for (const x of A) if (!seen.has(x.p.toLowerCase())) pairs.push(mk(x, null, { status: 'del' }));
   }
-  for (const x of A) if (!seen.has(x.p.toLowerCase())) pairs.push(mk(x, null, { status: 'del' }));
-  const counts = { same: 0, chg: 0, new: 0, del: 0 };
+  const counts = { same: 0, chg: 0, new: 0, del: 0, amb: 0 };
   for (const p of pairs) counts[p.status]++;
-  return { pairs, counts };
+  return { pairs, counts, match: cfg.match };
 }
 
 /* =====================================================================
@@ -928,6 +968,10 @@ function initSettingsUI() {
   $('setConc').value = String(settings.conc); if ($('setConc').value !== String(settings.conc)) { settings.conc = 8; $('setConc').value = '8'; }
   $('setMode').value = settings.mode;
   $('onlyDiff').checked = settings.onlyDiff;
+  const setMatchUI = () => document.querySelectorAll('input[name="cMatch"]').forEach(r => { r.checked = r.value === settings.match; });
+  setMatchUI();
+  document.querySelectorAll('input[name="cMatch"]').forEach(r => r.onchange = () => { setMatch(r.value); });
+  window.setMatchUI = setMatchUI;
   $('cSize').onchange = () => { settings.size = $('cSize').checked; saveSettings(); recompute(); };
   $('cDate').onchange = () => { settings.date = $('cDate').checked; saveSettings(); recompute(); };
   $('cTol').onchange = () => {
@@ -953,7 +997,15 @@ function initSettingsUI() {
    БЛОК 9. ИНТЕРФЕЙС: результаты (сводка, фильтры, виртуальный список)
    ===================================================================== */
 let CMP = null;                 // { pairs, counts, exclA, exclB, stale }
-const view = { st: { same: true, chg: true, new: true, del: true }, q: '', collapsed: new Set() };
+const view = { st: { same: true, chg: true, new: true, del: true, amb: true }, q: '', collapsed: new Set() };
+// Смена способа сопоставления: «по имени» обычно значит «B — часть A», поэтому «только в A» скрываем.
+function setMatch(m) {
+  if (settings.match === m) return;
+  settings.match = m; view.st.del = m !== 'name'; saveSettings();
+  if (window.setMatchUI) window.setMatchUI();
+  log('Сопоставление: ' + (m === 'name' ? 'по имени файла' : 'по пути'));
+  recompute();
+}
 // Высота строки: ПК — одна строка, телефон — два яруса (имя / статус, размеры, разница).
 const PHONE_MQ = window.matchMedia('(max-width: 640px)');
 let ROW_H = PHONE_MQ.matches ? 52 : 28;
@@ -969,10 +1021,15 @@ function recompute() {
   const fb = filterSide(S.B.result.files, match, extSet);
   const cur = new Set(masks.map(m => m.toLowerCase()));
   const stale = sides.some(s => (s.result.scanMasks || []).some(m => !cur.has(m.toLowerCase())));
-  CMP = compareSets(fa.files, fb.files, { size: settings.size, date: settings.date, tol: settings.tol });
+  CMP = compareSets(fa.files, fb.files, { size: settings.size, date: settings.date, tol: settings.tol, match: settings.match });
   CMP.exclA = fa.excl + S.A.result.skippedFiles; CMP.exclB = fb.excl + S.B.result.skippedFiles;
   CMP.totalA = fa.files.length; CMP.totalB = fb.files.length;
   CMP.stale = stale;
+  // Сколько файлов B «только в B» по пути, но с таким же именем есть в A в другой папке
+  if (CMP.match !== 'name') {
+    const namesA = new Set(fa.files.map(x => splitPath(x.p).name.toLowerCase()));
+    CMP.elsewhere = CMP.pairs.filter(x => x.status === 'new' && namesA.has(x.name.toLowerCase())).length;
+  }
   renderResults();
 }
 
@@ -990,11 +1047,23 @@ function renderResults() {
   resMsg.innerHTML = CMP.stale
     ? '<div class="msg warn">Исключения изменились: часть папок или файлов была пропущена при прошлом обходе. Нажмите «Сканировать и сравнить», чтобы применить полностью.</div>'
     : '';
+  // Подсказка: по пути ничего не совпало — возможно, в B файлы лежат в других папках
+  if (CMP.match !== 'name' && CMP.elsewhere > 0 && CMP.elsewhere >= CMP.counts.same + CMP.counts.chg) {
+    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">${num(CMP.elsewhere)} из ${num(CMP.totalB)} файлов B есть в A, но в других папках. Если в B файлы проекта собраны в другие папки — сравните по имени файла. <button class="small primary" id="btnByName">Сравнить по имени файла</button></div>`);
+    document.getElementById('btnByName').onclick = () => setMatch('name');
+  }
+  if (CMP.match === 'name') {
+    resMsg.insertAdjacentHTML('beforeend', '<div class="msg info">Сопоставление по имени файла: папки не учитываются. <a href="#" id="lnkByPath">Вернуть «по пути»</a></div>');
+    document.getElementById('lnkByPath').onclick = e => { e.preventDefault(); setMatch('path'); };
+  }
   const c = CMP.counts;
   const chip = (st, label) => `<span class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="Показать / скрыть">${label} <b>${num(c[st])}</b></span>`;
   sum.innerHTML =
     `<span class="muted">A: ${num(CMP.totalA)} файлов${CMP.exclA ? ` (исключено ${num(CMP.exclA)})` : ''} · B: ${num(CMP.totalB)}${CMP.exclB ? ` (исключено ${num(CMP.exclB)})` : ''}</span>` +
-    chip('same', 'Идентичны') + chip('chg', 'Изменены') + chip('new', 'Новые (только B)') + chip('del', 'Удалены (только A)');
+    chip('same', 'Идентичны') + chip('chg', 'Изменены') +
+    (CMP.match === 'name'
+      ? chip('new', 'Нет в A (только B)') + (c.amb ? chip('amb', 'Неоднозначно') : '') + chip('del', 'Только в A')
+      : chip('new', 'Новые (только B)') + chip('del', 'Удалены (только A)'));
   sum.querySelectorAll('.chip').forEach(el => el.onclick = () => {
     const st = el.dataset.st; view.st[st] = !view.st[st];
     if (st === 'same') { settings.onlyDiff = !view.st.same; document.getElementById('onlyDiff').checked = settings.onlyDiff; saveSettings(); }
@@ -1033,8 +1102,8 @@ function buildRows() {
   document.getElementById('vinner').style.height = rows.length * ROW_H + 'px';
 }
 
-const SYM = { same: '=', chg: '≠', new: '+', del: '−' };
-const SYM_TIP = { same: 'Идентичен', chg: 'Изменён', new: 'Только в B (новый)', del: 'Только в A (удалён)' };
+const SYM = { same: '=', chg: '≠', new: '+', del: '−', amb: '?' };
+const SYM_TIP = { same: 'Идентичен', chg: 'Изменён', new: 'Только в B (новый)', del: 'Только в A (удалён)', amb: 'Неоднозначно' };
 const SHORT_WHY = { 'размер': 'разм.', 'дата': 'дата', 'размер и дата': 'разм.+дата' };
 // Телефон: длинное имя сокращаем в СЕРЕДИНЕ — конец имени (K1/K2, 06/061, расширение) должен быть виден.
 // Имя рисуется целиком (data-full), после отрисовки ячейка измеряется и имя подрезается ровно по ширине.
@@ -1052,13 +1121,23 @@ function fitCell(el) {
 }
 function rowTwo(p) {
   const a = p.a, b = p.b;
+  const byName = CMP && CMP.match === 'name';
+  const label = (x, c) => (byName && c === 'a') ? x.p : splitPath(x.p).name; // по имени: слева видно, в какой папке A лежит файл
+  if (p.status === 'amb') {
+    const t = `${p.cands.length} файла с таким именем в A — ни один не совпал`;
+    return `<div class="vr t st-amb" title="${esc(p.b.p + ' — ' + p.note)}">` +
+      `<div class="pa an" data-full="${esc(t)}" style="font-style:italic">${esc(t)}</div><div class="pa as"></div><div class="pa ad"></div>` +
+      `<div class="mid">?</div>` +
+      `<div class="pb bn" data-full="${esc(splitPath(p.b.p).name)}">${esc(splitPath(p.b.p).name)}</div><div class="pb bs num">${num(p.b.s)}</div><div class="pb bd">${fmtDate(p.b.m)}</div></div>`;
+  }
   const side = (x, c) => x
-    ? `<div class="p${c} ${c}n" data-full="${esc(splitPath(x.p).name)}">${esc(splitPath(x.p).name)}</div>` +
+    ? `<div class="p${c} ${c}n" data-full="${esc(label(x, c))}">${esc(label(x, c))}</div>` +
       `<div class="p${c} ${c}s num${p.sizeDiff ? ' dif' : ''}">${num(x.s)}</div>` +
       `<div class="p${c} ${c}d${p.dateDiff ? ' dif' : ''}">${fmtDate(x.m)}</div>`
     : `<div class="p${c} ${c}n none"></div><div class="p${c} ${c}s none"></div><div class="p${c} ${c}d none"></div>`;
   const tip = SYM_TIP[p.status] + (p.reason ? ': ' + p.reason + (p.dateDiff && p.dd ? ' (' + fmtDelta(p.dd) + ')' : '') : '');
-  return `<div class="vr t st-${p.status}" title="${esc((b || a).p + ' — ' + tip)}">` + side(a, 'a') +
+  const tipFull = (a && b && a.p !== b.p ? `A: ${a.p}\nB: ${b.p}` : (b || a).p) + ' — ' + tip + (p.note ? '\n' + p.note : '');
+  return `<div class="vr t st-${p.status}" title="${esc(tipFull)}">` + side(a, 'a') +
     `<div class="mid">${SYM[p.status]}${p.reason ? `<span class="why">${SHORT_WHY[p.reason] || ''}</span>` : ''}</div>` +
     side(b, 'b') + '</div>';
 }
@@ -1150,6 +1229,7 @@ function initResultsUI() {
     vp.scrollTop = 0; buildRows(); renderRows();
   };
   view.st.same = !settings.onlyDiff;
+  view.st.del = settings.match !== 'name';
   PHONE_MQ.addEventListener('change', () => {
     ROW_H = PHONE_MQ.matches ? 52 : 28;
     if (CMP) { buildRows(); renderRows(); }
@@ -1165,6 +1245,7 @@ function buildReport() {
   L.push('Сравнение папок — этап 1, отчёт');
   L.push('Дата: ' + fmtDate(Date.now()));
   L.push(`Версия: ${APP_VERSION} · браузер: ${chrome} · ${launchMode()}`);
+  L.push(`Сопоставление: ${settings.match === 'name' ? 'по имени файла (папки не важны)' : 'по пути'}`);
   L.push(`Критерии: размер ${settings.size ? 'да' : 'нет'}, дата ${settings.date ? 'да, допуск ' + settings.tol + ' с' : 'нет'}` +
     (settings.ext.trim() ? `, только расширения: ${settings.ext}` : ''));
   L.push('Исключения: ' + (activeMasks().join(', ') || 'нет'));
@@ -1179,12 +1260,13 @@ function buildReport() {
   if (CMP) {
     const c = CMP.counts;
     L.push('');
-    L.push(`--- Итог: идентичны ${c.same}, изменены ${c.chg}, новые ${c.new}, удалены ${c.del}`);
-    for (const st of ['chg', 'new', 'del']) {
+    L.push(`--- Итог: идентичны ${c.same}, изменены ${c.chg}, только в B ${c.new}, только в A ${c.del}` + (c.amb ? `, неоднозначно ${c.amb}` : ''));
+    for (const st of ['chg', 'amb', 'new', 'del']) {
       const arr = CMP.pairs.filter(p => p.status === st).sort((x, y) => collator.compare(x.pathL, y.pathL));
       if (!arr.length) continue;
       L.push(`${STATUS[st]} (${arr.length}):`);
-      arr.slice(0, 100).forEach(p => L.push('  ' + (p.b || p.a).p + (p.reason ? ' — ' + p.reason : '')));
+      arr.slice(0, 100).forEach(p => L.push('  ' + (p.b || p.a).p + (p.a && p.b && p.a.p !== p.b.p ? '  ↔ A: ' + p.a.p : '') +
+        (p.reason ? ' — ' + p.reason : '') + (p.status === 'amb' ? ' — ' + p.note : '')));
       if (arr.length > 100) L.push('  …');
     }
   }
