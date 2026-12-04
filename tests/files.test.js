@@ -36,13 +36,13 @@ const B = [
   check(c.amb === 1, 'неоднозначно 1 (Стінка бокова: две версии в A, ни одна не совпала)');
   check(c.new === 1, 'только в B 1 (ВМ Відомість матеріалів)');
   check(c.del === 3, 'только в A 3 (вторая копия Двері праві, СК Основа, Лист)');
-  check((await p.textContent('#resMsg')).includes('3 файлов найдены в A в других папках'), 'сообщение: 3 файла найдены в других папках');
+  check((await p.textContent('#resMsg')).includes('3 файлов найдены в A в других папках — папка показана серым после имени'), 'сообщение: 3 файла найдены в других папках');
   check(await p.isHidden('#btnByName'), 'в режиме «по файлам» кнопки-подсказки нет');
   const rows = await p.$$eval('#vcontent .vr.t', els => els.map(e => ({ st: e.className.match(/st-(\w+)/)[1], a: e.querySelector('.an').textContent, b: e.querySelector('.bn').textContent, mid: e.querySelector('.mid').textContent, tip: e.title })));
   rows.forEach(r => console.log('      ', r.mid.padEnd(11), '|', (r.a || '·····').slice(0, 62).padEnd(62), '|', r.b));
   check(rows.length === 9, 'по умолчанию видны все 9 строк, включая «только в A»');
   const kark = rows.find(r => r.b.includes('Каркас'));
-  check(kark && kark.a === '01 Каркас/' + P + '01.00.00.00 СК Каркас.pdf' && kark.mid === '=', 'файл в другой папке: слева его путь в A');
+  check(kark && kark.a === P + '01.00.00.00 СК Каркас.pdf · папка A: 01 Каркас' && kark.mid === '=', 'файл в другой папке: слева имя, папка в A — после имени');
   const dv = rows.find(r => r.b.includes('Двері праві'));
   check(dv && dv.a === P + '03.01.00.01 Двері праві.pdf' && dv.mid === '=', 'тот же путь: слева просто имя');
   const amb = rows.find(r => r.st === 'amb');

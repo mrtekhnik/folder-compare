@@ -1,4 +1,5 @@
 // Автотест раскладки для телефона и ПК. Нужны: локальный сервер приложения на :8765 и тестовые папки A/Proj, B/Proj.
+// Автотест раскладки для телефона и ПК. Нужны: локальный сервер приложения на :8765 и тестовые папки A/Proj, B/Proj.
 const { chromium, devices } = require('playwright');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
 (async () => {
@@ -16,8 +17,10 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
     check((await p.textContent('header h1')) === 'Сравнение папок и файлов', 'название приложения в шапке полностью');
     const noHScroll = async () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check(await noHScroll(), 'нет горизонтальной прокрутки страницы');
-    const btns = await p.$$eval('#side-A .row:first-of-type button', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; }));
-    check(btns.every(([l, r]) => l >= 0 && r <= vp.width), 'кнопки стороны A в пределах экрана');
+    const btns = await p.$$eval('#side-A .btns button, #side-B .btns button', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; }));
+    const cols = new Set(btns.map(([l]) => Math.round(l)));
+    check(cols.size === 2, 'кнопки сторон A и B — сеткой в два столбца');
+    check(btns.every(([l, r]) => l >= 0 && r <= vp.width), 'кнопки сторон A и B в пределах экрана');
     await p.click('#menuBtn'); const mr = await p.$eval('#menu', e => e.getBoundingClientRect());
     check(mr.left >= 0 && mr.right <= vp.width, 'меню открывается в пределах экрана'); await p.click('#menuBtn');
     await p.setInputFiles('#side-A [data-f="dirinput"]', './A/Proj'); await p.setInputFiles('#side-B [data-f="dirinput"]', './B/Proj'); await p.waitForTimeout(400);
