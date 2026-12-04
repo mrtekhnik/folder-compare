@@ -1,4 +1,3 @@
-// Автотест 1.8: B внутри A, «Выбрать внутри A…», недавние, «Закрыть»/«Очистить всё», имена слева. Нужен локальный сервер на :8765.
 // Автотест 1.8: B внутри A (исключение и показ места), «Выбрать внутри A…», недавние папки, «Закрыть»/«Очистить всё», имена слева.
 const { chromium } = require('playwright');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -59,10 +58,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   check(kk && kk.a === 'Каркас.pdfпапка A: 01 Каркас' && kk.mid.startsWith('≠'), 'слева имя файла, папка в A — второй строкой');
   check(!rows.some(r => r.a.includes('Повідомлення')), 'копии из пакета в A в сравнении не участвуют');
   await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: 'v18-pc.png', fullPage: true });
-  await p.click('#settingsCard summary'); await p.uncheck('#cBinA'); await p.waitForTimeout(300);
-  c = await p.evaluate(() => CMP.counts);
-  check(c.chg === 0 && (await p.textContent('#side-B [data-f="where"]')) === 'Лежит внутри A: Повідомлення/Повідомлення №26-2026 Б', 'без исключения пакет сравнивается сам с собой (ложное «=») — поэтому исключение включено по умолчанию');
-  await p.check('#cBinA'); await p.click('#settingsCard summary'); await p.waitForTimeout(200);
+  check(!(await p.$('#cBinA')), 'настройки «исключать B из A» нет — исключение всегда');
   console.log('Отдельная папка');
   await p.evaluate(() => __drop('B', 'Інший проект')); await p.waitForTimeout(400);
   check((await p.textContent('#side-B [data-f="where"]')) === 'Отдельная папка (не внутри A)', 'под B: «Отдельная папка (не внутри A)»');

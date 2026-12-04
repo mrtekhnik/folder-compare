@@ -540,7 +540,7 @@ const TH = (() => {
       const text = new TextDecoder('latin1').decode(await file.arrayBuffer());
       if (!/\n\s*0\s*\r?\n\s*SECTION/.test(text.slice(0, 4096)) && !text.startsWith('  0')) return null;
       const cv = drawPolys(dxfPolys(text), max);
-      return cv ? encode(cv) : null;
+      return cv ? (big ? cv.convertToBlob({ type: 'image/png' }) : encode(cv)) : null;
     }
     if (kind === 'dwg') return fromExtract(await dwg(file), max, big);
     if (kind === 'sw' || kind === 'inv') {

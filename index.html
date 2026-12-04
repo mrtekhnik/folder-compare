@@ -179,7 +179,10 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 #pvDlg .pc:last-child{border-right:0}
 #pvDlg .cap{padding:6px 12px;font-size:12.5px;border-bottom:1px solid #eef0f3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pvDlg .img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;color:var(--muted);background:#fafbfc}
-#pvDlg .img img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+#pvDlg .img img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;cursor:zoom-in}
+#pvDlg .img.zoom{display:block;overflow:auto}
+#pvDlg .img.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+#pvDlg .img.busy{cursor:progress}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 table.diag{border-collapse:collapse;font-size:13px;margin-top:8px}
 table.diag td,table.diag th{border-bottom:1px solid var(--line);padding:3px 10px;text-align:left}
@@ -315,7 +318,6 @@ table.diag td.num{text-align:right}
           <label><input type="radio" name="cMatch" value="path"> строго по пути — структура папок должна совпадать</label>
         </div>
         <div class="hint">«По файлам» подходит и для «проект ↔ бэкап», и для «пакет извещения ↔ проект».</div>
-        <div class="row"><label><input type="checkbox" id="cBinA"> Если папка B лежит внутри A — исключать её из A</label></div>
         <div class="row"><label><input type="checkbox" id="cSize"> Размер</label></div>
         <div class="row"><label><input type="checkbox" id="cDate"> Дата изменения, допуск</label>
           <input type="number" id="cTol" min="0" max="86400" step="1" style="width:80px"> <span class="muted">с</span></div>
@@ -401,9 +403,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.7', APP_DATE = '04.12.2026';
+const APP_VERSION = '2.8', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '2.8': ['Крупный просмотр PDF и DXF — резкий: страница рисуется под размер окна и плотность экрана, без сжатия с потерями', 'Щелчок по картинке в просмотре — увеличение в 3 раза (A и B вместе, прокрутка общая), ещё щелчок — обратно', 'Убрана настройка «исключать папку B из A»: если B внутри A, её копия в A не сравнивается всегда'],
   '2.7': ['Миниатюры (галочка над таблицей): изображения, PDF, DXF, DWG, SolidWorks, Inventor', 'Щелчок по миниатюре — крупный просмотр A и B рядом, ← → — соседние файлы', 'Миниатюры сохраняются в браузере и повторно не строятся; очистка — в Настройках'],
   '2.6': ['«Без вложенных папок» — отдельно для A и для B', 'Настройки → «Вид страницы»: какие блоки показывать и в каком порядке; «Настройки» — также в меню ☰', 'Идентичные файлы — обычным текстом с зелёным «=»', 'Плашки по порядку панелей: Только в A · Идентичны · Изменены · Только в B', 'Кнопка «Сканировать и сравнить» и в блоке деревьев'],
   '2.5': ['Исправлено: окно «Выбрать внутри A…» снова показывает подпапки'],
@@ -914,7 +917,7 @@ async function doUpdateRelation() {
   }
   renderWhere(); recompute(); refreshButtons();
 }
-// Папка B выбрана не через перетаскивание — Chrome не говорит, где она лежит.
+// Только для папок, открытых через окно Windows: Chrome не говорит, где они лежат.
 // Ищем в A подпапку с тем же именем, в которой лежат те же файлы (≥ 80 % файлов B по тем же путям).
 function nestedByContent() {
   if (!S.A.result || !S.B.result || (S.A.handle && S.B.handle)) return null;
@@ -942,11 +945,11 @@ function renderWhere() {
     const el = s.q('where');
     let t = '', cls = 'where';
     if (s.inOther && s.inOther.length) {
-      t = `Лежит внутри ${o.id}: ${s.inOther.join('/')}` + (s === S.B && settings.exclBinA ? ' — исключена из A' : '');
+      t = `Лежит внутри ${o.id}: ${s.inOther.join('/')}` + (s === S.B ? ' — исключена из A' : '');
       cls += ' in';
     } else if (s.inOther && !s.inOther.length) t = `Это та же папка, что и ${o.id}`;
     else if (s.handle && o.handle) t = s === S.B ? 'Отдельная папка (не внутри A)' : '';
-    else if (s === S.B && S.B.inContent) { t = `Лежит внутри A: ${S.B.inContent.join('/')}` + (settings.exclBinA ? ' — исключена из A' : ''); cls += ' in'; }
+    else if (s === S.B && S.B.inContent) { t = `Лежит внутри A: ${S.B.inContent.join('/')}` + ' — исключена из A (определено по содержимому)'; cls += ' in'; }
     else if (s === S.B && s.result && o.result) t = 'Отдельная папка (не внутри A)';
     el.textContent = t; el.className = cls;
   }
@@ -1476,8 +1479,6 @@ function initSettingsUI() {
   const $ = id => document.getElementById(id);
   $('cSize').checked = settings.size; $('cDate').checked = settings.date; $('cTol').value = settings.tol;
   $('cExt').value = settings.ext;
-  $('cBinA').checked = settings.exclBinA !== false;
-  $('cBinA').onchange = () => { settings.exclBinA = $('cBinA').checked; saveSettings(); renderWhere(); recompute(); };
   $('setConc').value = String(settings.conc); if ($('setConc').value !== String(settings.conc)) { settings.conc = 8; $('setConc').value = '8'; }
   $('setMode').value = settings.mode;
   $('onlyDiff').checked = settings.onlyDiff;
@@ -1548,7 +1549,7 @@ function recompute() {
   S.B.inContent = (S.B.inOther && S.B.inOther.length) ? null : nestedByContent();
   const nestB = (S.B.inOther && S.B.inOther.length) ? S.B.inOther : S.B.inContent;
   renderWhere();
-  const binA = settings.exclBinA && nestB ? nestB.join('/').toLowerCase() + '/' : '';
+  const binA = nestB ? nestB.join('/').toLowerCase() + '/' : '';
   if (binA) {
     const keep = fa.files.filter(f => !f.p.toLowerCase().startsWith(binA));
     exclBinA = fa.files.length - keep.length;
@@ -1927,20 +1928,24 @@ function pdfLib() {
   }).catch(e => { PDFJS = null; throw e; });
   return PDFJS;
 }
-async function pdfMake(file, max) {
+// fit: { w, h } — вписать страницу в окно с учётом плотности экрана (крупный просмотр, PNG без потерь)
+async function pdfMake(file, max, fit) {
   const lib = await pdfLib();
   const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, enableXfa: false });
   try {
     const doc = await task.promise;
     const page = await doc.getPage(1);
     const v1 = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: Math.min(max / Math.max(v1.width, v1.height), 8) });
+    let k = max / Math.max(v1.width, v1.height);
+    if (fit) k = Math.min(fit.w / v1.width, fit.h / v1.height) * fit.dpr * (fit.zoom || 1);
+    k = Math.min(k, 9000 / Math.max(v1.width, v1.height));            // не больше 9000 точек по длинной стороне
+    const vp = page.getViewport({ scale: k });
     const cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(vp.width)); cv.height = Math.max(1, Math.round(vp.height));
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    return await new Promise(r => cv.toBlob(r, 'image/webp', 0.85));
+    return await new Promise(r => cv.toBlob(r, fit ? 'image/png' : 'image/webp', 0.85));
   } finally { task.destroy(); }
 }
 
@@ -2035,15 +2040,53 @@ async function clearThumbs() {
 }
 
 /* --- крупный просмотр: A и B рядом --- */
-const PV = { i: -1, urls: [] };
+const PV = { i: -1, urls: [], zoom: false, files: {} };
 function pvRevoke() { for (const u of PV.urls) URL.revokeObjectURL(u); PV.urls = []; }
 function closePreview() { document.getElementById('pvDlg').hidden = true; PV.i = -1; pvRevoke(); }
 function pvStep(d) {
   for (let i = PV.i + d; i >= 0 && i < V.rows.length; i += d) if (V.rows[i].t === 'f') { openPreview(i); return; }
 }
+// Картинка под размер области просмотра: чертежи (PDF, DXF) рисуются заново под экран — резко
+async function pvRender(file, kind, box, zoom) {
+  const fit = { w: Math.max(200, box.clientWidth - 16), h: Math.max(200, box.clientHeight - 16), dpr: window.devicePixelRatio || 1, zoom };
+  if (kind === 'img') return file;
+  if (kind === 'pdf') return pdfMake(file, 0, fit);
+  if (kind === 'dxf') return workerMake(file, kind, Math.min(9000, Math.round(Math.max(fit.w, fit.h) * fit.dpr * zoom)), true);
+  return workerMake(file, kind, 0, true);       // DWG, SolidWorks, Inventor: встроенная картинка как есть
+}
+// Увеличение: щелчок по картинке — в 3 раза (A и B вместе, прокрутка общая), ещё щелчок — обратно
+async function pvZoom(ev) {
+  const on = !PV.zoom; PV.zoom = on;
+  const boxes = ['pvA', 'pvB'].map(id => document.querySelector('#' + id + ' .img'));
+  const rel = ev ? (() => { const r = ev.target.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; })() : [0.5, 0.5];
+  const i = PV.i;
+  await Promise.all(boxes.map(async (box, n) => {
+    const im = box.querySelector('img'); if (!im) return;
+    const c = n ? 'b' : 'a', kind = box.dataset.kind;
+    if (on && (kind === 'pdf' || kind === 'dxf') && !box.dataset.big) {
+      box.classList.add('busy');
+      try {
+        const blob = await pvRender(PV.files[c], kind, box, 3);
+        if (PV.i !== i || !PV.zoom) return;
+        const u = URL.createObjectURL(blob); PV.urls.push(u);
+        await new Promise(r => { im.onload = r; im.onerror = r; im.src = u; });
+        box.dataset.big = '1';
+      } catch (e) { log('Увеличение: ' + e.message); } finally { box.classList.remove('busy'); }
+    }
+    box.classList.toggle('zoom', on);
+    if (on) {
+      const dpr = window.devicePixelRatio || 1;
+      const k = (kind === 'pdf' || kind === 'dxf') ? 1 / dpr : 3 * Math.min((box.clientWidth - 16) / im.naturalWidth, (box.clientHeight - 16) / im.naturalHeight, 1);
+      im.style.width = Math.round(im.naturalWidth * k) + 'px';
+      box.scrollLeft = im.offsetWidth * rel[0] - box.clientWidth / 2;
+      box.scrollTop = im.offsetHeight * rel[1] - box.clientHeight / 2;
+    } else im.style.width = '';
+  }));
+}
 async function openPreview(i) {
   const r = V.rows[i]; if (!r || r.t !== 'f') return;
-  PV.i = i; pvRevoke();
+  PV.i = i; pvRevoke(); PV.zoom = false; PV.files = {};
+  for (const id of ['pvA', 'pvB']) { const b = document.querySelector('#' + id + ' .img'); b.classList.remove('zoom'); delete b.dataset.big; delete b.dataset.kind; }
   const pr = r.pr;
   document.getElementById('pvDlg').hidden = false;
   document.getElementById('pvTitle').textContent = `${SYM[pr.status]} ${pr.name} — ${SYM_TIP[pr.status]}${pr.reason ? ': ' + pr.reason : ''}`;
@@ -2059,11 +2102,12 @@ async function openPreview(i) {
     (async () => {
       try {
         const file = await fileOf(c === 'a' ? S.A : S.B, x.p);
-        const blob = kind === 'img' ? file : kind === 'pdf' ? await pdfMake(file, 1600) : await workerMake(file, kind, 1400, true);
+        const blob = await pvRender(file, kind, img, 1);
         if (PV.i !== i) return;
         if (!blob) { img.textContent = 'В файле нет картинки-превью'; return; }
         const u = URL.createObjectURL(blob); PV.urls.push(u);
-        img.innerHTML = `<img src="${u}" alt="">`;
+        img.innerHTML = `<img src="${u}" alt="" title="Щелчок — увеличить">`;
+        img.dataset.kind = kind; PV.files[c] = file;
       } catch (e) {
         if (PV.i !== i) return;
         img.textContent = 'Не удалось показать: ' + (e.message || e.name);
@@ -2078,7 +2122,16 @@ function initThumbsUI() {
   document.getElementById('pvClose').onclick = closePreview;
   document.getElementById('pvPrev').onclick = () => pvStep(-1);
   document.getElementById('pvNext').onclick = () => pvStep(1);
-  document.getElementById('pvDlg').onclick = e => { if (e.target.id === 'pvDlg') closePreview(); };
+  document.getElementById('pvDlg').onclick = e => { if (e.target.id === 'pvDlg') closePreview(); else if (e.target.matches('#pvDlg .img img')) pvZoom(e); };
+  // при увеличении A и B прокручиваются вместе
+  const pvBoxes = ['pvA', 'pvB'].map(id => document.querySelector('#' + id + ' .img'));
+  let pvSync = false;
+  pvBoxes.forEach((bx, n) => bx.addEventListener('scroll', () => {
+    if (pvSync || !PV.zoom) return; pvSync = true;
+    const o = pvBoxes[1 - n], fx = bx.scrollLeft / Math.max(1, bx.scrollWidth - bx.clientWidth), fy = bx.scrollTop / Math.max(1, bx.scrollHeight - bx.clientHeight);
+    o.scrollLeft = fx * (o.scrollWidth - o.clientWidth); o.scrollTop = fy * (o.scrollHeight - o.clientHeight);
+    requestAnimationFrame(() => { pvSync = false; });
+  }));
   document.addEventListener('keydown', e => {
     if (document.getElementById('pvDlg').hidden) return;
     if (e.key === 'Escape') closePreview();

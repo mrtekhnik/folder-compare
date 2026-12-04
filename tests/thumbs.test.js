@@ -88,6 +88,29 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
   await p.waitForFunction(() => document.querySelectorAll('#pvDlg .img img').length === 2, null, { timeout: 15000 }).catch(() => {});
   check(await p.evaluate(() => [...document.querySelectorAll('#pvDlg .img img')].every(i => i.naturalWidth === 640)), 'чертёж SolidWorks крупно: 640×480');
   await p.click('#pvClose');
+  // PDF крупно — резко: под размер окна с учётом плотности экрана, PNG без потерь
+  for (const dpr of [1, 2]) {
+    const pg = dpr === 1 ? p : await (await b.newContext({ viewport: { width: 1500, height: 900 }, deviceScaleFactor: 2 })).newPage();
+    if (dpr === 2) { await pg.goto('http://localhost:8765/'); await pg.waitForTimeout(300); await setup(pg); await compare(pg); if (!(await pg.isChecked('#thumbs'))) await pg.check('#thumbs'); await settle(pg); }
+    for (const nm of ['drawing.pdf', 'plate.dxf']) {
+      await pg.evaluate(n => { [...document.querySelectorAll('#vcontent .thb[data-k]')].find(e => e.closest('.an,.bn').textContent.includes(n)).click(); }, nm);
+      await pg.waitForFunction(() => document.querySelectorAll('#pvDlg .img img').length === 2 && [...document.querySelectorAll('#pvDlg .img img')].every(i => i.complete && i.naturalWidth), null, { timeout: 20000 }).catch(() => {});
+      const r = await pg.evaluate(async () => { const bx = document.querySelector('#pvA .img'), im = bx.querySelector('img'); const bl = await (await fetch(im.src)).blob();
+        return { nw: im.naturalWidth, nh: im.naturalHeight, w: Math.round(im.getBoundingClientRect().width), h: Math.round(im.getBoundingClientRect().height), type: bl.type, dpr: devicePixelRatio }; });
+      console.log('       ', nm, 'dpr', r.dpr, 'картинка', r.nw + 'x' + r.nh, 'на экране', r.w + 'x' + r.h, r.type);
+      check(r.type === 'image/png' && r.nw >= r.w * r.dpr * 0.97 && r.nw <= r.w * r.dpr * 1.1 + 2, `${nm} крупно (экран ×${dpr}): точек картинки = точкам экрана, PNG — резко`);
+      await pg.click('#pvA .img img'); await pg.waitForTimeout(200);
+      await pg.waitForFunction(() => document.querySelectorAll('#pvDlg .img.zoom').length === 2 && !document.querySelector('#pvDlg .img.busy'), null, { timeout: 20000 }).catch(() => {});
+      const z = await pg.evaluate(() => { const a = document.querySelector('#pvA .img'), b2 = document.querySelector('#pvB .img'), im = a.querySelector('img');
+        a.scrollLeft = (a.scrollWidth - a.clientWidth) * 0.7; return new Promise(res => setTimeout(() => res({ nw: im.naturalWidth, shown: Math.round(im.getBoundingClientRect().width), dpr: devicePixelRatio, fa: a.scrollLeft / (a.scrollWidth - a.clientWidth), fb: b2.scrollLeft / (b2.scrollWidth - b2.clientWidth) }), 200)); });
+      check(z.shown >= r.w * 2.8 && Math.abs(z.nw / z.dpr - z.shown) <= 2, `${nm}: щелчок — увеличение ×3, перерисовано резко (${z.nw} точек на ${z.shown} px)`);
+      check(Math.abs(z.fa - z.fb) < 0.02, `${nm}: при увеличении A и B прокручиваются вместе`);
+      await pg.click('#pvA .img img'); await pg.waitForTimeout(150);
+      check(await pg.evaluate(() => !document.querySelector('#pvDlg .img.zoom')), `${nm}: второй щелчок — обратно`);
+      if (dpr === 1 && nm === 'drawing.pdf') await pg.screenshot({ path: SHOT + '/pv-pdf.png' });
+      await pg.keyboard.press('Escape');
+    }
+  }
 
   console.log('Кэш: после перезапуска миниатюры берутся из браузера');
   await p.reload(); await p.waitForTimeout(300);
