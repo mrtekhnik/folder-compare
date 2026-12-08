@@ -166,7 +166,18 @@ label.chip .nw{font-size:11.5px;color:#15803d;font-weight:600}
 .vhead{background:#f9fafb;font-weight:600;font-size:13px;border-bottom:1px solid var(--line)}
 .vhead>div,.vr.f>div{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vhead>div{padding-top:6px;padding-bottom:6px}
-.vp{height:62vh;min-height:300px;overflow-y:auto;position:relative}
+.vp{height:var(--vph,62vh);min-height:300px;overflow-y:auto;position:relative}
+/* прокрутка вместе со страницей: таблица целиком, панель и шапка прилипают */
+body.pgscroll .vp{height:auto;min-height:0;overflow:visible}
+body.pgscroll .vwrap{overflow:clip}
+body.pgscroll #ctlBox{position:sticky;top:0;z-index:12;background:#fff;padding-top:2px}
+body.pgscroll .vhead{position:sticky;top:var(--ctlh,0px);z-index:11}
+/* во весь экран */
+#resultsCard.full{position:fixed;inset:0;z-index:50;margin:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column}
+#resultsCard.full .vwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+#resultsCard.full .vtable{flex:1;min-height:0;display:flex;flex-direction:column}
+#resultsCard.full .vp{flex:1;height:auto !important;min-height:0}
+#btnFull.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .vinner{position:relative}
 .vcontent{position:absolute;left:0;right:0;top:0}
 .vr{height:28px;line-height:28px;font-size:13px;border-bottom:1px solid #eef0f3}
@@ -234,7 +245,7 @@ table.diag td.num{text-align:right}
   .vwrap{overflow-x:hidden}
   .vtable{min-width:0}
   .vhead{display:none}
-  .vp{height:65vh}
+  .vp{height:var(--vph,65vh)}
   .vr{height:52px;line-height:normal}
   .vr.g{align-items:center;flex-wrap:nowrap}
   .vr.g .path{overflow:hidden;text-overflow:ellipsis}
@@ -368,6 +379,9 @@ table.diag td.num{text-align:right}
         <div class="hint">Какие блоки показывать и в каком порядке. «Настройки» открываются и из меню ☰.</div>
         <div class="excl-list" id="layoutList"></div>
         <div class="row"><button id="layoutReset" class="small">Порядок по умолчанию</button></div>
+        <h3 style="margin-top:14px">Прокрутка таблицы</h3>
+        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя — таблица на всю высоту окна, панель над ней остаётся на месте</label></div>
+        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей — таблица целиком, шапка и панель прилипают к верху</label></div>
       </div>
     </div>
   </details>
@@ -390,6 +404,7 @@ table.diag td.num{text-align:right}
     <h2>Результат сравнения</h2>
     <div id="resMsg"></div>
     <div class="summary" id="summary"></div>
+    <div id="ctlBox">
     <!-- Панель: строка 1 — ЧТО показать (все галочки «включено = показывается»), строка 2 — КАК показать -->
     <div class="row ctl" id="filterBar" hidden>
       <span class="ctl-l">Показать:</span>
@@ -403,7 +418,9 @@ table.diag td.num{text-align:right}
       <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:260px">
       <button class="small" id="expandAll" title="Развернуть все папки">Развернуть</button>
       <button class="small" id="collapseAll" title="Свернуть все папки">Свернуть</button>
+      <button class="small" id="btnFull" title="Результат на всё окно (Esc — обратно)">⛶ Во весь экран</button>
       <span class="muted" id="rowInfo"></span>
+    </div>
     </div>
     <div class="vwrap" id="vwrap" hidden>
       <div class="vtable" id="vtable">
@@ -428,9 +445,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.2', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.3', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.3': ['Таблица результата — на всю высоту окна (раньше 62 %)', 'Кнопка «⛶ Во весь экран»: результат с панелью на всё окно, Esc — обратно', 'Настройки → Вид страницы → «Прокрутка таблицы»: своя или вместе со страницей (шапка и панель прилипают к верху)'],
   '3.2': ['Увеличенный просмотр: нажать и тянуть левой кнопкой — перемещение картинки (A и B вместе); щелчок без движения — как раньше, обратно'],
   '3.1': ['Компактная панель над таблицей без повторов: «Показать» — галочки Только в A · Идентичны · Изменены · Только в B (заменяют «Только различия» и «Только из A / из B»)', '«Типы ▾» — выпадающий список с галочками; служебные типы (ipj, tmp, log, dwl…) по умолчанию не сравниваются', '«Подпапки: A B» — галочка включена = подпапки учитываются', '«Только расширения» убрано из Настроек, вторая кнопка «Сканировать и сравнить» — только если блок кнопок скрыт'],
   '3.0': ['Изменённые файлы: видно, какой новее — «◀ A новее» / «B новее ▶» в середине, дата более нового файла выделена зелёным', 'В сводке: сколько изменённых новее в A и сколько в B'],
@@ -643,7 +661,8 @@ const settings = {
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
   view: 'two',
   thumbs: false,
-  extOff: [], extOn: []
+  extOff: [], extOn: [],
+  tableScroll: 'own'
 };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
@@ -1683,6 +1702,7 @@ function renderResults() {
   document.getElementById('hA').textContent = `Слева (A): ${S.A.result.root}`;
   document.getElementById('hB').textContent = `Справа (B): ${S.B.result.root}`;
   applyViewMode();
+  fitTable();
   buildRows(); renderRows(); renderDiag();
 }
 
@@ -1833,11 +1853,41 @@ function rowHTML(r, i) {
     `<div class="num dd">${a && b && p.dd ? fmtDelta(p.dd) : ''}</div></div>`;
 }
 
+// Режим прокрутки: своя (таблица на всю высоту окна) или вместе со страницей; во весь экран — всегда своя
+const pageScroll = () => settings.tableScroll === 'page' && !document.getElementById('resultsCard').classList.contains('full');
+function fitTable() {
+  document.body.classList.toggle('pgscroll', pageScroll());
+  const card = document.getElementById('resultsCard'), vp = document.getElementById('vp');
+  if (pageScroll()) {
+    document.documentElement.style.setProperty('--ctlh', document.getElementById('ctlBox').offsetHeight + 'px');
+    return;
+  }
+  if (card.classList.contains('full')) return;
+  // своя прокрутка: от верха таблицы в карточке до низа окна, когда карточка прокручена к верху окна
+  const cr = card.getBoundingClientRect(), wr = document.getElementById('vwrap').getBoundingClientRect();
+  const inCard = vp.getBoundingClientRect().top - cr.top, below = (cr.bottom - wr.bottom) + (wr.bottom - vp.getBoundingClientRect().bottom);
+  const h = Math.max(300, Math.floor(window.innerHeight - inCard - below - 8));
+  document.documentElement.style.setProperty('--vph', h + 'px');
+}
+function tableToTop() {
+  if (pageScroll()) { const w = document.getElementById('vwrap').getBoundingClientRect().top; if (w < 0) window.scrollBy(0, w - document.getElementById('ctlBox').offsetHeight); }
+  else document.getElementById('vp').scrollTop = 0;
+}
+function setFull(on) {
+  const card = document.getElementById('resultsCard');
+  card.classList.toggle('full', on);
+  document.getElementById('btnFull').classList.toggle('on', on);
+  document.getElementById('btnFull').textContent = on ? '✕ Обычный вид' : '⛶ Во весь экран';
+  document.body.style.overflow = on ? 'hidden' : '';
+  fitTable(); if (CMP) renderRows();
+}
 function renderRows() {
   const vp = document.getElementById('vp');
   const content = document.getElementById('vcontent');
   if (!V.rows.length) { content.style.transform = ''; content.innerHTML = '<div class="empty">Нет файлов для показа с текущими фильтрами.</div>'; return; }
-  const top = vp.scrollTop, h = vp.clientHeight || 600, off = V.off, n = V.rows.length;
+  const pg = pageScroll();
+  const top = pg ? Math.max(0, -vp.getBoundingClientRect().top) : vp.scrollTop;
+  const h = pg ? window.innerHeight : (vp.clientHeight || 600), off = V.off, n = V.rows.length;
   const at = y => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (off[m] <= y) lo = m; else hi = m - 1; } return lo; };
   const start = Math.max(0, at(top) - 10);
   const end = Math.min(n, at(top + h) + 11);
@@ -1882,7 +1932,26 @@ function initResultsUI() {
   vp.addEventListener('scroll', () => {
     if (!V.raf) V.raf = requestAnimationFrame(() => { V.raf = 0; renderRows(); });
   });
-  window.addEventListener('resize', () => { if (CMP) renderRows(); });
+  window.addEventListener('resize', () => { fitTable(); if (CMP) renderRows(); });
+  // панель над таблицей может переноситься (счётчики, сообщения) — высота таблицы пересчитывается сама
+  if (window.ResizeObserver) {
+    let fr = 0;
+    const ro = new ResizeObserver(() => { if (!fr) fr = requestAnimationFrame(() => { fr = 0; if (CMP) { fitTable(); renderRows(); } }); });
+    ['ctlBox', 'resMsg', 'summary'].forEach(id => ro.observe(document.getElementById(id)));
+  }
+  window.addEventListener('scroll', () => {
+    if (pageScroll() && CMP && !V.raf) V.raf = requestAnimationFrame(() => { V.raf = 0; renderRows(); });
+  }, { passive: true });
+  document.getElementById('btnFull').onclick = () => { setFull(!document.getElementById('resultsCard').classList.contains('full')); log('Во весь экран: ' + (document.getElementById('resultsCard').classList.contains('full') ? 'да' : 'нет')); };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !document.getElementById('resultsCard').classList.contains('full')) return;
+    if (!document.getElementById('pvDlg').hidden || !document.getElementById('extList').hidden) return;   // сначала закрывается просмотр / список
+    setFull(false);
+  });
+  document.querySelectorAll('input[name="tScroll"]').forEach(r => {
+    r.checked = r.value === (settings.tableScroll === 'page' ? 'page' : 'own');
+    r.onchange = () => { settings.tableScroll = r.value; saveSettings(); log('Прокрутка таблицы: ' + (r.value === 'page' ? 'вместе со страницей' : 'своя')); fitTable(); if (CMP) renderRows(); };
+  });
   const thCb = document.getElementById('thumbs');
   thCb.checked = !!settings.thumbs;
   thCb.onchange = () => { settings.thumbs = thCb.checked; saveSettings(); log('Миниатюры: ' + (thCb.checked ? 'да' : 'нет')); if (CMP) { buildRows(); renderRows(); } };
@@ -1897,12 +1966,12 @@ function initResultsUI() {
   let t = 0;
   document.getElementById('search').addEventListener('input', e => {
     clearTimeout(t);
-    t = setTimeout(() => { view.q = e.target.value; vp.scrollTop = 0; if (CMP) { buildRows(); renderRows(); } }, 150);
+    t = setTimeout(() => { view.q = e.target.value; tableToTop(); if (CMP) { buildRows(); renderRows(); } }, 150);
   });
   document.getElementById('expandAll').onclick = () => { view.collapsed.clear(); buildRows(); renderRows(); };
   document.getElementById('collapseAll').onclick = () => {
     for (const p of CMP.pairs) view.collapsed.add(p.dirKey);
-    vp.scrollTop = 0; buildRows(); renderRows();
+    tableToTop(); buildRows(); renderRows();
   };
   for (const k of settings.hide) if (k in view.st) view.st[k] = false;
   PHONE_MQ.addEventListener('change', () => {
