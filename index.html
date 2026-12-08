@@ -139,6 +139,11 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .vr.t .an,.vr.t .bn{padding-left:22px}
 .vr.t .mid{text-align:center;font-weight:700;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#fff}
 .vr.t .mid .why{font-weight:400;font-size:11.5px;margin-left:3px}
+.vr.t .mid .nwa,.vr.t .mid .nwb{font-size:11.5px;color:#15803d;font-weight:700;white-space:nowrap}
+.vr.t .mid .nwa{margin-right:4px} .vr.t .mid .nwb{margin-left:4px}
+.vr .newer,.vr .newer.dif{color:#15803d;font-weight:700}
+.nwt{color:#15803d;font-weight:700;font-size:12px}
+#newerSum{font-size:12.5px}
 .vr.t .none{background:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#fafbfc 6px 12px)}
 .vr.t.st-same{color:var(--text)} .vr.t.st-same .mid{color:#15803d}
 .vr.t.st-chg .pa,.vr.t.st-chg .pb{background:var(--chg-bg)} .vr.t.st-chg .mid{color:var(--chg)}
@@ -239,7 +244,8 @@ table.diag td.num{text-align:right}
   .vr.t{grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"mid an as" "mid bn bs";align-content:center;row-gap:2px}
   .vr.t>div{padding:0 6px;font-size:13px}
   .vr.t .mid{grid-area:mid;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:0;font-size:15px}
-  .vr.t .mid .why{display:none}
+  .vr.t .mid .why,.vr.t .mid .nwa,.vr.t .mid .nwb{display:none}
+  .vr.t .an.nw::after,.vr.t .bn.nw::after{content:" · новее";color:#15803d;font-weight:700}
   .vr.t .an{grid-area:an;padding-left:6px} .vr.t .as{grid-area:as}
   .vr.t .bn{grid-area:bn;padding-left:6px} .vr.t .bs{grid-area:bs}
   .vr.t .ad,.vr.t .bd{display:none}
@@ -415,9 +421,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '2.9', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.0', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.0': ['Изменённые файлы: видно, какой новее — «◀ A новее» / «B новее ▶» в середине, дата более нового файла выделена зелёным', 'В сводке: сколько изменённых новее в A и сколько в B'],
   '2.9': ['Над таблицей — «Типы файлов»: какие расширения сравнивать, щелчком по плашке с числом файлов', '«Файлы: Все · Только из A · Только из B»: сравниваются только файлы одной папки, лишние файлы другой не показываются и не считаются'],
   '2.8': ['Крупный просмотр PDF и DXF — резкий: страница рисуется под размер окна и плотность экрана, без сжатия с потерями', 'Щелчок по картинке в просмотре — увеличение в 3 раза (A и B вместе, прокрутка общая), ещё щелчок — обратно', 'Убрана настройка «исключать папку B из A»: если B внутри A, её копия в A не сравнивается всегда'],
   '2.7': ['Миниатюры (галочка над таблицей): изображения, PDF, DXF, DWG, SolidWorks, Inventor', 'Щелчок по миниатюре — крупный просмотр A и B рядом, ← → — соседние файлы', 'Миниатюры сохраняются в браузере и повторно не строятся; очистка — в Настройках'],
@@ -755,7 +762,9 @@ function comparePair(a, b, cfg) {
   const dateDiff = cfg.date && dd > cfg.tol * 1000;
   const status = (sizeDiff || dateDiff) ? 'chg' : 'same';
   const reason = sizeDiff && dateDiff ? 'размер и дата' : sizeDiff ? 'размер' : dateDiff ? 'дата' : '';
-  return { status, reason, dd, sizeDiff, dateDiff };
+  // Какой из изменённых файлов новее (по дате, с учётом допуска); '' — даты одинаковые
+  const newer = status === 'chg' && dd > cfg.tol * 1000 ? (b.m > a.m ? 'b' : 'a') : '';
+  return { status, reason, dd, sizeDiff, dateDiff, newer };
 }
 function compareSets(A, B, cfg) {
   const pairs = [];
@@ -765,7 +774,7 @@ function compareSets(A, B, cfg) {
     return Object.assign({ key: p.toLowerCase(), a, b, conf: a && b ? 'exact' : null, note: '',
       dir: sp.dir, dirKey: sp.dir.toLowerCase(), name: sp.name,
       pathL: (p + (a && b && a.p !== b.p ? '\n' + a.p : '')).toLowerCase(),
-      reason: '', dd: 0, sizeDiff: false, dateDiff: false }, extra);
+      reason: '', dd: 0, sizeDiff: false, dateDiff: false, newer: '' }, extra);
   };
   if (cfg.match !== 'path') {
     // По файлам: 1) тот же путь; 2) иначе тот же файл (имя) в любой папке A среди ещё не сопоставленных.
@@ -1646,6 +1655,8 @@ function renderResults() {
     (CMP.extSel.length ? ` · <b>только типы: ${esc(CMP.extSel.join(', '))}</b>` : '') +
     (CMP.base !== 'all' ? ` · <b>только файлы из ${CMP.base === 'a' ? 'A' : 'B'}</b> (не показано «только в ${CMP.base === 'a' ? 'B' : 'A'}»: ${num(CMP.baseOut)})` : '') + `</span>` +
     (CMP.base !== 'b' ? chip('del', 'Только в A') : '') + chip('same', 'Идентичны') + chip('chg', 'Изменены') +
+    (c.chg ? (() => { let na = 0, nb = 0; for (const x of CMP.pairs) if (x.newer === 'a') na++; else if (x.newer === 'b') nb++;
+      return `<span class="muted" id="newerSum">новее: в A ${num(na)} · в B ${num(nb)}${c.chg - na - nb ? ` · даты равны ${num(c.chg - na - nb)}` : ''}</span>`; })() : '') +
     (c.amb ? chip('amb', 'Неоднозначно') : '') + (CMP.base !== 'a' ? chip('new', 'Только в B') : '');
   sum.querySelectorAll('.chip').forEach(el => el.onclick = () => {
     const st = el.dataset.st; view.st[st] = !view.st[st];
@@ -1755,15 +1766,17 @@ function rowTwo(p, i) {
       `<div class="pb bs num">${num(p.b.s)}</div><div class="pb bd">${fmtDate(p.b.m)}</div></div>`;
   }
   const side = (x, c) => x
-    ? (th ? `<div class="p${c} ${c}n">${tb(c)}<span class="nt" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</span></div>`
-        : `<div class="p${c} ${c}n" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</div>`) +
+    ? (th ? `<div class="p${c} ${c}n${p.newer === c ? ' nw' : ''}">${tb(c)}<span class="nt" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</span></div>`
+        : `<div class="p${c} ${c}n${p.newer === c ? ' nw' : ''}" data-full="${esc(splitPath(x.p).name)}"><span class="n1">${esc(splitPath(x.p).name)}</span>${fold(x, c)}</div>`) +
       `<div class="p${c} ${c}s num${p.sizeDiff ? ' dif' : ''}">${num(x.s)}</div>` +
-      `<div class="p${c} ${c}d${p.dateDiff ? ' dif' : ''}">${fmtDate(x.m)}</div>`
+      `<div class="p${c} ${c}d${p.dateDiff ? ' dif' : ''}${p.newer === c ? ' newer' : ''}"${p.newer === c ? ' title="Этот файл новее"' : ''}>${fmtDate(x.m)}</div>`
     : `<div class="p${c} ${c}n none"></div><div class="p${c} ${c}s none"></div><div class="p${c} ${c}d none"></div>`;
-  const tip = SYM_TIP[p.status] + (p.reason ? ': ' + p.reason + (p.dateDiff && p.dd ? ' (' + fmtDelta(p.dd) + ')' : '') : '');
+  const tip = SYM_TIP[p.status] + (p.reason ? ': ' + p.reason + (p.dateDiff && p.dd ? ' (' + fmtDelta(p.dd) + ')' : '') : '') +
+    (p.status === 'chg' ? (p.newer ? ` — новее ${p.newer.toUpperCase()}` : ' — даты одинаковые, какой новее — не определить') : '');
   const tipFull = (a && b && a.p !== b.p ? `A: ${a.p}\nB: ${b.p}` : (b || a).p) + ' — ' + tip + (p.note ? '\n' + p.note : '');
   return `<div class="vr t st-${p.status}" title="${esc(tipFull)}">` + side(a, 'a') +
-    `<div class="mid">${SYM[p.status]}${p.reason ? `<span class="why">${SHORT_WHY[p.reason] || ''}</span>` : ''}</div>` +
+    `<div class="mid">${p.newer === 'a' ? '<span class="nwa">◀ A новее</span>' : ''}${SYM[p.status]}` +
+    (p.newer === 'b' ? '<span class="nwb">B новее ▶</span>' : p.reason && !p.newer ? `<span class="why">${SHORT_WHY[p.reason] || ''}</span>` : '') + `</div>` +
     side(b, 'b') + '</div>';
 }
 function rowHTML(r, i) {
@@ -1777,13 +1790,13 @@ function rowHTML(r, i) {
   const p = r.pr, a = p.a, b = p.b;
   const tip = (b || a).p + (p.reason ? ' — отличается: ' + p.reason : '');
   return `<div class="vr f st-${p.status}" title="${esc(tip)}">` +
-    `<div class="stc">${STATUS[p.status]}${p.reason ? ` <span class="muted" style="font-weight:400">(${p.reason})</span>` : ''}</div>` +
+    `<div class="stc">${STATUS[p.status]}${p.reason ? ` <span class="muted" style="font-weight:400">(${p.reason})</span>` : ''}${p.newer ? ` <span class="nwt">новее ${p.newer.toUpperCase()}</span>` : ''}</div>` +
     (settings.thumbs ? `<div class="nm"><span class="thb" data-i="${i}" data-s="a"></span><span class="thb" data-i="${i}" data-s="b"></span><span class="nt" data-full="${esc(p.name)}">${esc(p.name)}</span></div>`
       : `<div class="nm" data-full="${esc(p.name)}">${esc(p.name)}</div>`) +
     `<div class="num sa${p.sizeDiff ? ' dif' : ''}">${a ? num(a.s) : ''}</div>` +
     `<div class="num sb${p.sizeDiff ? ' dif' : ''}">${b ? num(b.s) : '' }</div>` +
-    `<div class="da${p.dateDiff ? ' dif' : ''}">${a ? fmtDate(a.m) : ''}</div>` +
-    `<div class="db${p.dateDiff ? ' dif' : ''}">${b ? fmtDate(b.m) : ''}</div>` +
+    `<div class="da${p.dateDiff ? ' dif' : ''}${p.newer === 'a' ? ' newer' : ''}">${a ? fmtDate(a.m) : ''}</div>` +
+    `<div class="db${p.dateDiff ? ' dif' : ''}${p.newer === 'b' ? ' newer' : ''}">${b ? fmtDate(b.m) : ''}</div>` +
     `<div class="num dd">${a && b && p.dd ? fmtDelta(p.dd) : ''}</div></div>`;
 }
 
@@ -2158,7 +2171,7 @@ async function openPreview(i) {
   for (const id of ['pvA', 'pvB']) { const b = document.querySelector('#' + id + ' .img'); b.classList.remove('zoom'); delete b.dataset.big; delete b.dataset.kind; }
   const pr = r.pr;
   document.getElementById('pvDlg').hidden = false;
-  document.getElementById('pvTitle').textContent = `${SYM[pr.status]} ${pr.name} — ${SYM_TIP[pr.status]}${pr.reason ? ': ' + pr.reason : ''}`;
+  document.getElementById('pvTitle').textContent = `${SYM[pr.status]} ${pr.name} — ${SYM_TIP[pr.status]}${pr.reason ? ': ' + pr.reason : ''}${pr.newer ? ' — новее ' + pr.newer.toUpperCase() : ''}`;
   for (const c of ['a', 'b']) {
     const box = document.getElementById(c === 'a' ? 'pvA' : 'pvB');
     const cap = box.querySelector('.cap'), img = box.querySelector('.img');
@@ -2241,7 +2254,7 @@ function buildReport() {
       if (!arr.length) continue;
       L.push(`${STATUS[st]} (${arr.length}):`);
       arr.slice(0, 100).forEach(p => L.push('  ' + (p.b || p.a).p + (p.a && p.b && p.a.p !== p.b.p ? '  ↔ A: ' + p.a.p : '') +
-        (p.reason ? ' — ' + p.reason : '') + (p.status === 'amb' ? ' — ' + p.note : '')));
+        (p.reason ? ' — ' + p.reason : '') + (p.newer ? ', новее ' + p.newer.toUpperCase() : '') + (p.status === 'amb' ? ' — ' + p.note : '')));
       if (arr.length > 100) L.push('  …');
     }
   }
