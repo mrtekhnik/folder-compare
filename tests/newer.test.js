@@ -34,7 +34,7 @@ const row = (p, name) => p.evaluate(n => { const r = [...document.querySelectorA
   r = await row(p, 'equal.txt');
   check(r.mid === '=' && !r.newerA && !r.newerB, 'идентичные — без признака');
   const sum = await p.textContent('#newerSum');
-  check(sum === 'новее: в A 1 · в B 1 · даты равны 2', 'в сводке: ' + sum);
+  check(sum === 'новее A 1 · B 1', 'у «Изменены»: ' + sum);
   await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.screenshot({ path: '/home/claude/work/newer-pc.png' });
   const rep = await p.evaluate(() => buildReport());
   check(/b_newer\.dxf — размер и дата, новее B/.test(rep) && /a_newer\.pdf — размер и дата, новее A/.test(rep), 'в отчёте: «новее A/B»');

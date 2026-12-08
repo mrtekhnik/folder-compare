@@ -1,4 +1,3 @@
-// Автотест 2.6: вид страницы, меню «Настройки», плашки, цвет идентичных. Нужен локальный сервер на :8765 и tests/feed.js.
 // Автотест 2.6: вид страницы (показ и порядок блоков), меню «Настройки», плашки по порядку панелей, цвет идентичных.
 const { chromium } = require('playwright'); const feed = require('./feed.js');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -13,6 +12,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   check(items.length === 7 && items[3] === 'Дерево папок', 'в настройках «Вид страницы» — 7 блоков');
   check(await p.isDisabled('#layoutList .excl-item:nth-child(3) input'), '«Настройки» скрыть нельзя');
   await p.click('#layoutList .excl-item:nth-child(1) input');      // скрыть «Папки A и B»
+  check(await p.isHidden('#btnCompare2'), 'пока блок «Кнопки» виден — второй кнопки «Сканировать и сравнить» нет');
   await p.click('#layoutList .excl-item:nth-child(2) input');      // скрыть «Кнопки»
   await p.click('#layoutList .excl-item:nth-child(4) [data-mv="-1"]');  // «Дерево» выше «Настроек»
   o = await order(); console.log('       после изменений:', o.join(', '));
@@ -29,7 +29,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   const t = Date.UTC(2026, 11, 1, 9);
   await feed(p, 'A', 'A', [['same.pdf', 5, t], ['chg.pdf', 5, t], ['onlyA.pdf', 5, t]]);
   await feed(p, 'B', 'B', [['same.pdf', 5, t], ['chg.pdf', 6, t], ['onlyB.pdf', 5, t]]); await p.waitForTimeout(300);
-  const chips = await p.$$eval('#summary .chip', els => els.map(e => e.dataset.st));
+  const chips = await p.$$eval('#stChips label', els => els.map(e => e.dataset.st));
   check(JSON.stringify(chips) === JSON.stringify(['del', 'same', 'chg', 'new']), 'плашки: Только в A · Идентичны · Изменены · Только в B');
   const col = await p.$eval('#vcontent .vr.t.st-same', e => ({ c: getComputedStyle(e.querySelector('.an')).color, m: getComputedStyle(e.querySelector('.mid')).color }));
   check(col.c === 'rgb(29, 35, 48)' && col.m === 'rgb(21, 128, 61)', 'идентичные — обычный тёмный текст, «=» зелёный: ' + JSON.stringify(col));

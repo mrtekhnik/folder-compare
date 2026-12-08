@@ -45,7 +45,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   await feed(p2, 'A', 'АЮИА.311-03 Шафа ГС', A); await feed(p2, 'B', 'Повідомлення №26-2026 Б', pk); await p2.waitForTimeout(300);
   check((await p2.textContent('#side-B [data-f="where"]')) === 'Лежит внутри A: Повідомлення/Повідомлення №26-2026 Б — исключена из A (определено по содержимому)', 'под B: «Лежит внутри A: … — исключена из A (определено по содержимому)»');
   const c = await p2.evaluate(() => CMP.counts);
-  check(c.chg === 1 && c.same === 2, 'копия пакета исключена: изменённый оригинал «Каркас» виден (≠): ' + JSON.stringify(c));
+  check(c.chg === 1 && c.same === 1, 'копия пакета исключена (служебный .ipj не сравнивается): изменённый оригинал «Каркас» виден (≠): ' + JSON.stringify(c));
   check((await p2.textContent('#resMsg')).includes('её 3 файлов исключены из A'), 'сообщение об исключении 3 файлов');
   await feed(p2, 'B', 'Другая папка', [['x.pdf', 1, t]]); await p2.waitForTimeout(200);
   check((await p2.textContent('#side-B [data-f="where"]')) === 'Отдельная папка (не внутри A)', 'другая папка — «Отдельная папка (не внутри A)»');

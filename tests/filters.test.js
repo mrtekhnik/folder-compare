@@ -1,4 +1,4 @@
-// Автотест 2.9: «Типы файлов» (отбор по расширениям) и «Файлы: Все · Только из A · Только из B».
+// Автотест 3.1: компактная панель — «Показать» (галочки статусов), «Типы ▾» (служебные по умолчанию выкл.), «Подпапки».
 const { chromium } = require('playwright');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
 const setup = p => p.evaluate(async () => {
@@ -7,9 +7,8 @@ const setup = p => p.evaluate(async () => {
   const dir = async (d, path) => { for (const n of path.split('/')) d = await d.getDirectoryHandle(n, { create: true }); return d; };
   const put = async (d, name, n) => { const f = await d.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(new Uint8Array(n)); await w.close(); };
   const A = await dir(root, 'Проект'), B = await dir(root, 'Бэкап');
-  // A: 3 pdf, 4 dxf, 2 ipt, 1 txt;  B: 2 pdf (1 изменён), 4 dxf (1 изменён, 1 новый), 1 ipt, 1 png
-  for (const [n, s] of [['1.pdf', 10], ['2.pdf', 11], ['3.pdf', 12], ['a.dxf', 20], ['b.dxf', 21], ['c.dxf', 22], ['d.dxf', 23], ['k.ipt', 30], ['m.ipt', 31], ['r.txt', 5]]) await put(A, n, s);
-  for (const [n, s] of [['1.pdf', 10], ['2.pdf', 99], ['a.dxf', 20], ['b.dxf', 88], ['c.dxf', 22], ['e.dxf', 24], ['k.ipt', 30], ['f.png', 40]]) await put(B, n, s);
+  for (const [n, s] of [['1.pdf', 10], ['2.pdf', 11], ['3.pdf', 12], ['a.dxf', 20], ['b.dxf', 21], ['c.dxf', 22], ['d.dxf', 23], ['k.ipt', 30], ['m.ipt', 31], ['r.txt', 5], ['proj.ipj', 3], ['x.log', 4], ['README', 2]]) await put(A, n, s);
+  for (const [n, s] of [['1.pdf', 10], ['2.pdf', 99], ['a.dxf', 20], ['b.dxf', 88], ['c.dxf', 22], ['e.dxf', 24], ['k.ipt', 30], ['f.png', 40], ['proj.ipj', 9]]) await put(B, n, s);
   window.__drop = async (id, name) => {
     const d = await root.getDirectoryHandle(name);
     const ev = new Event('drop', { bubbles: true, cancelable: true });
@@ -18,61 +17,77 @@ const setup = p => p.evaluate(async () => {
   };
 });
 const compare = async p => { await p.evaluate(() => { __drop('A', 'Проект'); __drop('B', 'Бэкап'); }); await p.waitForTimeout(400); await p.click('#btnCompare'); await p.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await p.waitForTimeout(200); };
-const st = p => p.evaluate(() => ({ c: { ...CMP.counts }, n: CMP.pairs.length, names: CMP.pairs.map(x => x.name).sort().join(' '),
-  chips: [...document.querySelectorAll('#summary .chip')].map(e => e.dataset.st).join(','), sum: document.getElementById('summary').textContent,
-  ext: [...document.querySelectorAll('#extChips .xchip')].map(e => (e.classList.contains('on') ? '*' : '') + e.textContent).join(' '), cExt: document.getElementById('cExt').value,
-  base: (document.querySelector('#baseSeg button.on') || {}).textContent }));
+const st = p => p.evaluate(() => ({ c: { ...CMP.counts }, rows: [...document.querySelectorAll('#vcontent .vr.t, #vcontent .vr.f')].length,
+  names: CMP.pairs.map(x => x.name).sort().join(' '),
+  chips: [...document.querySelectorAll('#stChips label')].map(e => (e.querySelector('input').checked ? '' : '-') + e.dataset.st).join(','),
+  sum: document.getElementById('summary').textContent, btn: document.getElementById('extBtn').textContent,
+  list: [...document.querySelectorAll('#extList label')].map(l => (l.querySelector('input').checked ? '+' : '-') + l.textContent.trim().replace(/\s+/g, ' ')).join(' | ') }));
+const pick = (p, e) => p.click(`#extList input[data-e="${e}"]`);
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
-  check(await p.isHidden('#filterBar'), 'до сравнения строки фильтров нет');
+  check(await p.isHidden('#filterBar') && await p.isHidden('#viewBar'), 'до сравнения панели нет');
+  check(!(await p.$('#onlyDiff')) && !(await p.$('#baseSeg')) && !(await p.$('#cExt')), 'дублей нет: «Только различия», «Файлы: только из A/B», «Только расширения» убраны');
   await setup(p); await compare(p);
   let s = await st(p);
-  console.log('      ', s.ext, '|', s.base, '|', JSON.stringify(s.c));
-  check(await p.isVisible('#filterBar') && s.base === 'Все', 'после сравнения: «Файлы: Все» выбрано');
-  check(s.ext === 'DXF 8 PDF 5 IPT 3 PNG 1 TXT 1' && await p.$eval('#extChips .xall', e => e.classList.contains('on')), 'типы файлов с числом (A+B), по убыванию; «Все типы» включено');
-  check(s.n === 12 && s.c.del === 4 && s.c.new === 2 && s.c.chg === 2 && s.c.same === 4, 'без фильтров: 12 файлов');
+  console.log('      ', s.btn, '|', s.list);
+  check(s.chips === 'del,same,chg,new', '«Показать»: 4 галочки по порядку панелей, все включены');
+  check(s.btn === 'Типы: все рабочие (6) ▾', 'кнопка «Типы: все рабочие (6)» — служебные не считаются');
+  check(s.list === '+DXF 8 | +PDF 5 | +IPT 3 | +без расширения 1 | +PNG 1 | +TXT 1 | -IPJ 2 | -LOG 1', 'в списке рабочие типы включены, служебные (IPJ, LOG) — отдельно и выключены');
+  check(!s.names.includes('proj.ipj') && !s.names.includes('x.log') && /не сравниваются по типу: 3/.test(s.sum), 'служебные файлы не сравниваются, в сводке «не сравниваются по типу: 3»');
+  check(s.c.same === 4 && s.c.chg === 2 && s.c.del === 5 && s.c.new === 2, 'счётчики: ' + JSON.stringify(s.c));
 
-  console.log('Типы файлов');
-  await p.click('#extChips .xchip[data-e="pdf"]'); s = await st(p);
-  check(s.names === '1.pdf 2.pdf 3.pdf' && s.cExt === 'pdf' && s.ext.startsWith('DXF 8 *PDF 5'), 'щелчок по PDF — только PDF; в Настройках «Только расширения» = pdf');
-  check(/только типы: pdf/.test(s.sum), 'в сводке видно «только типы: pdf»');
-  check(await p.locator('#vcontent .vr.t').count() === 3, 'в таблице 3 строки PDF');
-  await p.click('#extChips .xchip[data-e="dxf"]'); s = await st(p);
-  check(s.n === 8 && s.cExt === 'pdf, dxf', 'щелчок по DXF — добавлен: PDF и DXF, 8 файлов');
-  check(s.ext.startsWith('*DXF 8 *PDF 5'), 'числа у плашек не меняются при отборе');
-  await p.click('#extChips .xchip[data-e="pdf"]'); s = await st(p);
-  check(s.n === 5 && s.cExt === 'dxf', 'повторный щелчок по PDF — убран');
-  await p.click('#extChips .xall'); s = await st(p);
-  check(s.n === 12 && s.cExt === '' && !/только типы/.test(s.sum), '«Все типы» — фильтр снят');
-  await p.click('#settingsCard summary'); await p.fill('#cExt', 'ipt'); await p.dispatchEvent('#cExt', 'change'); await p.click('#settingsCard summary'); s = await st(p);
-  check(s.n === 2 && s.ext.includes('*IPT 3'), 'ввод в Настройках отражается на плашках');
-  await p.click('#extChips .xall');
+  console.log('Показать');
+  await p.uncheck('#stChips [data-st="same"] input'); s = await st(p);
+  check(s.chips === 'del,-same,chg,new' && s.rows === 9, 'снять «Идентичны» — остались только различия (9 строк)');
+  await p.uncheck('#stChips [data-st="del"] input'); s = await st(p);
+  check(s.rows === 4 && s.chips === '-del,-same,chg,new', 'снять ещё «Только в A» — файлы из B: изменённые и новые (4)');
+  check(!(await p.$('#newerSum')), 'даты у изменённых равны — подписи «новее» у «Изменены» нет');
+  await p.check('#stChips [data-st="same"] input'); await p.check('#stChips [data-st="del"] input'); s = await st(p);
+  check(s.rows === 13, 'вернуть галочки — все 13 строк');
 
-  console.log('Файлы: только из A / только из B');
-  await p.click('#baseSeg [data-b="a"]'); s = await st(p);
-  check(s.n === 10 && s.c.new === 0 && s.c.del === 4 && !s.chips.includes('new') && s.base === 'Только из A', 'только из A: файлы «только в B» не показаны и не считаются, плашки «Только в B» нет');
-  check(/только файлы из A \(не показано «только в B»: 2\)/.test(s.sum), 'в сводке: только файлы из A, не показано 2');
-  check(!(await p.$$eval('#vcontent .vr.t', els => els.some(e => e.classList.contains('st-new')))), 'в таблице нет строк «+»');
-  await p.click('#baseSeg [data-b="b"]'); s = await st(p);
-  check(s.n === 8 && s.c.del === 0 && s.c.new === 2 && !s.chips.includes('del'), 'только из B: 8 файлов, «Только в A» нет');
-  await p.click('#extChips .xchip[data-e="dxf"]'); s = await st(p);
-  check(s.names === 'a.dxf b.dxf c.dxf e.dxf', 'вместе с типом: только DXF из B');
-  await p.click('#btnReport').catch(() => {}); await p.waitForTimeout(300);
+  console.log('Типы ▾');
+  check(await p.isHidden('#extList'), 'список типов закрыт');
+  await p.click('#extBtn'); check(await p.isVisible('#extList'), 'щелчок по «Типы» — открывается список');
+  await pick(p, 'txt'); await pick(p, ''); s = await st(p);
+  check(s.btn === 'Типы: 4 из 8 ▾' && !s.names.includes('r.txt') && !s.names.includes('README'), 'снять TXT и «без расширения» — «Типы: 4 из 8», эти файлы не сравниваются');
+  check(await p.$eval('#extBtn', e => e.classList.contains('primary')), 'кнопка выделена, когда отбор отличается от обычного');
+  check(await p.isVisible('#extList'), 'список остаётся открытым при выборе');
+  await pick(p, 'ipj'); s = await st(p);
+  check(s.names.includes('proj.ipj') && s.list.includes('+IPJ 2'), 'служебный IPJ можно включить');
+  await p.click('#extList [data-x="none"]'); s = await st(p);
+  check(s.c.same + s.c.chg + s.c.del + s.c.new === 0 && s.btn === 'Типы: 0 из 8 ▾', '«Ни одного» — ничего не сравнивается');
+  await p.click('#extList [data-x="all"]'); s = await st(p);
+  check(s.btn === 'Типы: все ▾' && s.names.includes('x.log'), '«Все» — включены и служебные');
+  await p.click('#extList [data-x="work"]'); s = await st(p);
+  check(s.btn === 'Типы: все рабочие (6) ▾', '«Рабочие» — как по умолчанию');
+  await p.mouse.click(1400, 20); await p.waitForTimeout(100);
+  check(await p.isHidden('#extList'), 'щелчок мимо — список закрывается');
+  await p.click('#extBtn'); await p.keyboard.press('Escape'); check(await p.isHidden('#extList'), 'Esc закрывает список');
+
+  console.log('Запоминание и отчёт');
+  await p.click('#extBtn'); await pick(p, 'pdf'); await p.keyboard.press('Escape');
+  await p.uncheck('#stChips [data-st="same"] input');
   const rep = await p.evaluate(() => buildReport());
-  check(rep.includes('Файлы: только из B') && rep.includes('только расширения: dxf'), 'в отчёте указаны оба фильтра');
-  console.log('Запоминание');
+  check(/Показаны: только в A, изменены, только в B/.test(rep) && /Не сравниваются типы: PDF, IPJ, LOG/.test(rep), 'в отчёте: что показано и какие типы не сравниваются');
   await p.reload(); await p.waitForTimeout(300); await setup(p); await compare(p); s = await st(p);
-  check(s.base === 'Только из B' && s.cExt === 'dxf' && s.n === 4, 'после перезапуска выбор сохранился');
-  await p.click('#baseSeg [data-b="all"]'); await p.click('#extChips .xall'); s = await st(p);
-  check(s.n === 12, 'возврат к «Все» и «Все типы»');
+  check(s.chips === 'del,-same,chg,new' && s.btn === 'Типы: 5 из 8 ▾' && !s.names.includes('1.pdf'), 'после перезапуска выбор сохранился');
+  await p.check('#stChips [data-st="same"] input'); await p.click('#extBtn'); await p.click('#extList [data-x="work"]');
+
+  console.log('Переход со старых настроек');
+  await p.evaluate(() => { const k = 'folder-compare-settings-v1'; const x = JSON.parse(localStorage.getItem(k)); x.onlyDiff = true; x.base = 'b'; x.ext = 'pdf, dxf'; x.hide = []; x.extOff = []; x.extOn = []; localStorage.setItem(k, JSON.stringify(x)); });
+  await p.reload(); await p.waitForTimeout(300); await setup(p); await compare(p); s = await st(p);
+  check(s.chips === '-del,-same,chg,new', '«Только различия» + «Только из B» → сняты «Идентичны» и «Только в A»');
+  check(s.btn === 'Типы: 2 из 8 ▾' && /^[\d.]+pdf|dxf/.test(s.names) && s.names.split(' ').every(n => /\.(pdf|dxf)$/.test(n)), '«Только расширения: pdf, dxf» → в списке включены только PDF и DXF');
   check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await p.click('#extBtn'); await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.screenshot({ path: '/home/claude/work/ctl-pc.png' }); await p.keyboard.press('Escape');
+
   console.log('Телефон 393');
   const m = await (await b.newContext({ viewport: { width: 393, height: 820 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true })).newPage();
   await m.goto('http://localhost:8765/'); await m.waitForTimeout(300); await setup(m); await compare(m);
-  check(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('filterBar').getBoundingClientRect().right <= innerWidth + 1), 'строка фильтров переносится, без горизонтальной прокрутки');
-  await m.$eval('#filterBar', e => e.scrollIntoView()); await m.screenshot({ path: '/home/claude/work/filters-phone.png' });
-  await p.$eval('#filterBar', e => e.scrollIntoView()); await p.screenshot({ path: '/home/claude/work/filters-pc.png' });
+  await m.click('#extBtn');
+  check(await m.evaluate(() => { const r = document.getElementById('extList').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth + 1 && r.right <= innerWidth + 1 && r.left >= 0; }), 'панель и список типов в пределах экрана');
+  await m.$eval('#filterBar', e => e.scrollIntoView()); await m.screenshot({ path: '/home/claude/work/ctl-phone.png' });
   await b.close();
   console.log(fails ? `\nИТОГ: FAIL ${fails}` : '\nИТОГ: всё прошло'); process.exit(fails ? 1 : 0);
 })();

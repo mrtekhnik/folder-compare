@@ -114,12 +114,20 @@ textarea{width:100%;height:260px;font-family:Consolas,monospace;font-size:12px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;user-select:none;background:#fff}
 .chip b{font-weight:600}
 #filterBar{gap:8px;align-items:center;flex-wrap:wrap}
-.xchip{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12.5px;cursor:pointer;background:#fff;color:var(--text)}
-.xchip b{font-weight:600;color:var(--muted)}
-.xchip.on{background:#dbeafe;border-color:var(--accent);color:#1e3a8a}
-.xchip.on b{color:#1e3a8a}
-.xall{font-size:12.5px}
-.xall.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctl{gap:6px 14px;margin:6px 0}
+.ctl-l{font-weight:600}
+.ctl-g{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+label.chip{display:inline-flex;align-items:center;gap:5px}
+label.chip input{margin:0}
+label.chip.off{opacity:.55;text-decoration:none}
+label.chip .nw{font-size:11.5px;color:#15803d;font-weight:600}
+.extlist{min-width:240px;padding:6px 0}
+.extlist .eh{display:flex;gap:6px;padding:4px 10px 8px;border-bottom:1px solid var(--line)}
+.extlist .eh button{display:inline-block;width:auto;border:1px solid var(--line);border-radius:6px;padding:3px 10px;white-space:nowrap}
+.extlist label{display:flex;align-items:center;gap:8px;padding:4px 12px;cursor:pointer}
+.extlist label:hover{background:#f3f4f6}
+.extlist label b{margin-left:auto;font-weight:500;color:var(--muted)}
+.extlist .sep{padding:8px 12px 4px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}
 .chip.off{opacity:.4;text-decoration:line-through}
 .chip.same{color:#15803d;background:#f0fdf4} .chip.chg{color:var(--chg);background:var(--chg-bg)}
 .chip.new{color:var(--new);background:var(--new-bg)} .chip.del{color:var(--del);background:var(--del-bg)}
@@ -335,8 +343,6 @@ table.diag td.num{text-align:right}
         <div class="row"><label><input type="checkbox" id="cDate"> Дата изменения, допуск</label>
           <input type="number" id="cTol" min="0" max="86400" step="1" style="width:80px"> <span class="muted">с</span></div>
         <div class="hint">Даты, отличающиеся не больше допуска, считаются одинаковыми.</div>
-        <h3 style="margin-top:14px">Только расширения</h3>
-        <input type="text" id="cExt" placeholder="например: dxf, pdf (пусто — все файлы)" style="width:100%">
         <h3 style="margin-top:14px">Обход</h3>
         <div class="row">
           <label>Потоков чтения <select id="setConc"><option>1</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
@@ -383,20 +389,20 @@ table.diag td.num{text-align:right}
     <h2>Результат сравнения</h2>
     <div id="resMsg"></div>
     <div class="summary" id="summary"></div>
-    <div class="row" id="viewBar" hidden>
-      <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
-      <label><input type="checkbox" id="onlyDiff"> Только различия</label>
-      <label title="Картинки файлов: изображения, PDF, DXF, DWG, SolidWorks, Inventor. Щелчок — крупно"><input type="checkbox" id="thumbs"> Миниатюры</label>
-      <span title="Сравнивать только файлы, лежащие прямо в выбранной папке, без подпапок">Без вложенных папок: <label><input type="checkbox" id="flatA"> A</label> <label><input type="checkbox" id="flatB"> B</label></span>
-      <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:280px">
-      <button class="small" id="expandAll">Развернуть все</button>
-      <button class="small" id="collapseAll">Свернуть все</button>
-      <span class="muted" id="rowInfo"></span>
+    <!-- Панель: строка 1 — ЧТО показать (все галочки «включено = показывается»), строка 2 — КАК показать -->
+    <div class="row ctl" id="filterBar" hidden>
+      <span class="ctl-l">Показать:</span>
+      <span id="stChips" class="ctl-g"></span>
+      <span class="dd" id="extDD"><button class="small" id="extBtn" title="Какие типы файлов сравнивать">Типы: все ▾</button><div class="ddlist extlist" id="extList" hidden></div></span>
+      <span class="ctl-g" title="Учитывать файлы во вложенных папках (подпапках)">Подпапки: <label><input type="checkbox" id="subA"> A</label> <label><input type="checkbox" id="subB"> B</label></span>
     </div>
-    <div class="row" id="filterBar" hidden>
-      <span title="Какие файлы сравнивать: все, только те, что есть в A, или только те, что есть в B">Файлы: <span class="seg" id="baseSeg"><button data-b="all">Все</button><button data-b="a">Только из A</button><button data-b="b">Только из B</button></span></span>
-      <span class="muted" title="Щелчок по типу — сравнивать только его; ещё щелчок по другому — добавить; «Все типы» — сбросить">Типы файлов:</span>
-      <span id="extChips" style="display:contents"></span>
+    <div class="row ctl" id="viewBar" hidden>
+      <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
+      <label title="Картинки файлов: изображения, PDF, DXF, DWG, SolidWorks, Inventor. Щелчок — крупно"><input type="checkbox" id="thumbs"> Миниатюры</label>
+      <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:260px">
+      <button class="small" id="expandAll" title="Развернуть все папки">Развернуть</button>
+      <button class="small" id="collapseAll" title="Свернуть все папки">Свернуть</button>
+      <span class="muted" id="rowInfo"></span>
     </div>
     <div class="vwrap" id="vwrap" hidden>
       <div class="vtable" id="vtable">
@@ -421,9 +427,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.0', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.1', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.1': ['Компактная панель над таблицей без повторов: «Показать» — галочки Только в A · Идентичны · Изменены · Только в B (заменяют «Только различия» и «Только из A / из B»)', '«Типы ▾» — выпадающий список с галочками; служебные типы (ipj, tmp, log, dwl…) по умолчанию не сравниваются', '«Подпапки: A B» — галочка включена = подпапки учитываются', '«Только расширения» убрано из Настроек, вторая кнопка «Сканировать и сравнить» — только если блок кнопок скрыт'],
   '3.0': ['Изменённые файлы: видно, какой новее — «◀ A новее» / «B новее ▶» в середине, дата более нового файла выделена зелёным', 'В сводке: сколько изменённых новее в A и сколько в B'],
   '2.9': ['Над таблицей — «Типы файлов»: какие расширения сравнивать, щелчком по плашке с числом файлов', '«Файлы: Все · Только из A · Только из B»: сравниваются только файлы одной папки, лишние файлы другой не показываются и не считаются'],
   '2.8': ['Крупный просмотр PDF и DXF — резкий: страница рисуется под размер окна и плотность экрана, без сжатия с потерями', 'Щелчок по картинке в просмотре — увеличение в 3 раза (A и B вместе, прокрутка общая), ещё щелчок — обратно', 'Убрана настройка «исключать папку B из A»: если B внутри A, её копия в A не сравнивается всегда'],
@@ -632,10 +639,9 @@ const settings = {
   layout: null,
   ext: '',
   excl: DEFAULT_EXCL.map(m => ({ mask: m, on: true })),
-  onlyDiff: false,
   view: 'two',
   thumbs: false,
-  base: 'all'
+  extOff: [], extOn: []
 };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
@@ -647,6 +653,16 @@ if (settings.matchV !== 2) { settings.match = 'files'; settings.matchV = 2; }
 if (settings.match !== 'path') settings.match = 'files';
 if (!Array.isArray(settings.hide)) settings.hide = [];
 if (settings.flat !== undefined) { settings.flatA = settings.flatB = !!settings.flat; delete settings.flat; }
+// 3.1: «Только различия» и «Только из A / из B» стали галочками «Показать»
+if (settings.onlyDiff) { if (!settings.hide.includes('same')) settings.hide.push('same'); }
+if (settings.base === 'a' && !settings.hide.includes('new')) settings.hide.push('new');
+if (settings.base === 'b' && !settings.hide.includes('del')) settings.hide.push('del');
+delete settings.onlyDiff; delete settings.base;
+if (!Array.isArray(settings.extOff)) settings.extOff = [];
+if (!Array.isArray(settings.extOn)) settings.extOn = [];
+// Служебные типы файлов: по умолчанию не сравниваются (можно включить в списке «Типы»)
+const SERVICE_EXT = new Set(['ipj', 'lck', 'bak', 'tmp', 'temp', 'log', 'ini', 'db', 'dwl', 'dwl2', 'sv$', '$$$', 'old', 'lnk', 'url', 'err', 'dmp', 'ds_store', 'sldbak', 'swbak', 'ac$', 'xlk', 'wbk', 'asd']);
+const extIsOff = e => settings.extOn.includes(e) ? false : settings.extOff.includes(e) ? true : SERVICE_EXT.has(e);
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
 
 /* =====================================================================
@@ -1474,6 +1490,9 @@ function applyLayout() {
     main.appendChild(el);                    // порядок — перестановкой блоков
     el.hidden = !x.on;
   }
+  // «Сканировать и сравнить» в блоке деревьев — только когда блок кнопок скрыт (без повтора)
+  const act = settings.layout.find(x => x.id === 'actions');
+  document.getElementById('btnCompare2').hidden = !!(act && act.on);
 }
 function renderLayout() {
   const box = document.getElementById('layoutList');
@@ -1501,10 +1520,8 @@ function initSettingsUI() {
   document.getElementById('layoutReset').onclick = () => { settings.layout = defaultLayout(); saveSettings(); applyLayout(); renderLayout(); };
   const $ = id => document.getElementById(id);
   $('cSize').checked = settings.size; $('cDate').checked = settings.date; $('cTol').value = settings.tol;
-  $('cExt').value = settings.ext;
   $('setConc').value = String(settings.conc); if ($('setConc').value !== String(settings.conc)) { settings.conc = 8; $('setConc').value = '8'; }
   $('setMode').value = settings.mode;
-  $('onlyDiff').checked = settings.onlyDiff;
   const setMatchUI = () => document.querySelectorAll('input[name="cMatch"]').forEach(r => { r.checked = r.value === settings.match; });
   setMatchUI();
   document.querySelectorAll('input[name="cMatch"]').forEach(r => r.onchange = () => { setMatch(r.value); });
@@ -1516,7 +1533,6 @@ function initSettingsUI() {
     if (!isFinite(v) || v < 0) v = 0;
     settings.tol = v; $('cTol').value = v; saveSettings(); recompute();
   };
-  $('cExt').onchange = () => { settings.ext = $('cExt').value; saveSettings(); recompute(); };
   $('setConc').onchange = () => { settings.conc = +$('setConc').value; saveSettings(); };
   $('setMode').onchange = () => { settings.mode = $('setMode').value; saveSettings(); };
   $('exclAdd').onclick = addExcl;
@@ -1565,7 +1581,7 @@ function recompute() {
   if (!ready) { CMP = null; S.B.inContent = null; renderWhere(); renderResults(); return; }
   const masks = activeMasks();
   const match = makeMatcher(masks);
-  const extSet = parseExt(settings.ext), noExt = new Set();
+  const noExt = new Set();
   let fa = filterSide(S.A.result.files, match, noExt);
   // Папка B лежит внутри A — её файлы в A не участвуют (иначе пакет сравнится сам с собой)
   let exclBinA = 0;
@@ -1588,9 +1604,16 @@ function recompute() {
   const extCnt = new Map();
   for (const f of fa.files) extCnt.set(extOf(f.p), (extCnt.get(extOf(f.p)) || 0) + 1);
   for (const f of fb.files) extCnt.set(extOf(f.p), (extCnt.get(extOf(f.p)) || 0) + 1);
+  // переход с «Только расширения» (до 3.1): перечисленные — включены, остальные найденные — выключены
+  if (settings.ext && settings.ext.trim()) {
+    const inc = parseExt(settings.ext);
+    settings.extOff = [...extCnt.keys()].filter(e => !inc.has(e));
+    settings.extOn = [...inc].filter(e => SERVICE_EXT.has(e));
+    settings.ext = ''; saveSettings();
+  }
   let extOutA = 0, extOutB = 0;
-  if (extSet.size) {
-    const ok = f => extSet.has(extOf(f.p));
+  if ([...extCnt.keys()].some(extIsOff)) {
+    const ok = f => !extIsOff(extOf(f.p));
     const ka = fa.files.filter(ok), kb = fb.files.filter(ok);
     extOutA = fa.files.length - ka.length; extOutB = fb.files.length - kb.length;
     fa = { files: ka, excl: fa.excl + extOutA }; fb = { files: kb, excl: fb.excl + extOutB };
@@ -1608,16 +1631,8 @@ function recompute() {
     const namesA = new Set(fa.files.map(x => splitPath(x.p).name.toLowerCase()));
     CMP.elsewhere = CMP.pairs.filter(x => x.status === 'new' && namesA.has(x.name.toLowerCase())).length;
   }
-  CMP.exts = [...extCnt].filter(([e]) => e).sort((x, y) => y[1] - x[1] || collator.compare(x[0], y[0]));
-  CMP.extSel = [...extSet]; CMP.extOutA = extOutA; CMP.extOutB = extOutB;
-  // «Только из A / из B»: лишние файлы другой папки не участвуют
-  const base = settings.base === 'a' || settings.base === 'b' ? settings.base : 'all';
-  CMP.base = base; CMP.baseOut = 0;
-  if (base !== 'all') {
-    const drop = base === 'a' ? 'new' : 'del';
-    const keep = CMP.pairs.filter(x => x.status !== drop);
-    CMP.baseOut = CMP.pairs.length - keep.length; CMP.pairs = keep; CMP.counts[drop] = 0;
-  }
+  CMP.exts = [...extCnt].sort((x, y) => y[1] - x[1] || collator.compare(x[0], y[0]));
+  CMP.extOutA = extOutA; CMP.extOutB = extOutB;
   renderResults();
 }
 
@@ -1652,19 +1667,15 @@ function renderResults() {
     `<span class="muted">A: ${num(CMP.totalA)} файлов${CMP.exclA ? ` (исключено ${num(CMP.exclA)})` : ''} · B: ${num(CMP.totalB)}${CMP.exclB ? ` (исключено ${num(CMP.exclB)})` : ''}` +
     (settings.flatA || settings.flatB ? ` · <b>без вложенных папок: ${settings.flatA && settings.flatB ? 'A и B' : settings.flatA ? 'A' : 'B'}</b> (не учтено в подпапках: ` +
       [settings.flatA ? `A ${num(CMP.flatA)}` : '', settings.flatB ? `B ${num(CMP.flatB)}` : ''].filter(Boolean).join(', ') + ')' : '') +
-    (CMP.extSel.length ? ` · <b>только типы: ${esc(CMP.extSel.join(', '))}</b>` : '') +
-    (CMP.base !== 'all' ? ` · <b>только файлы из ${CMP.base === 'a' ? 'A' : 'B'}</b> (не показано «только в ${CMP.base === 'a' ? 'B' : 'A'}»: ${num(CMP.baseOut)})` : '') + `</span>` +
-    (CMP.base !== 'b' ? chip('del', 'Только в A') : '') + chip('same', 'Идентичны') + chip('chg', 'Изменены') +
-    (c.chg ? (() => { let na = 0, nb = 0; for (const x of CMP.pairs) if (x.newer === 'a') na++; else if (x.newer === 'b') nb++;
-      return `<span class="muted" id="newerSum">новее: в A ${num(na)} · в B ${num(nb)}${c.chg - na - nb ? ` · даты равны ${num(c.chg - na - nb)}` : ''}</span>`; })() : '') +
-    (c.amb ? chip('amb', 'Неоднозначно') : '') + (CMP.base !== 'a' ? chip('new', 'Только в B') : '');
-  sum.querySelectorAll('.chip').forEach(el => el.onclick = () => {
-    const st = el.dataset.st; view.st[st] = !view.st[st];
-    if (st === 'same') { settings.onlyDiff = !view.st.same; document.getElementById('onlyDiff').checked = settings.onlyDiff; }
-    else settings.hide = Object.keys(view.st).filter(k => k !== 'same' && !view.st[k]);
-    saveSettings();
-    renderResults();
-  });
+    (CMP.extOutA + CMP.extOutB ? ` · не сравниваются по типу: ${num(CMP.extOutA + CMP.extOutB)}` : '') + `</span>`;
+  // «Показать»: галочки статусов — единственное место, где выбирается, что видно в таблице
+  let na = 0, nb = 0; for (const x of CMP.pairs) if (x.newer === 'a') na++; else if (x.newer === 'b') nb++;
+  const TIPS = { del: 'Файлы, которые есть только в A. Снять — останутся файлы из B', same: 'Одинаковые в A и B. Снять — останутся только различия',
+    chg: 'Есть в A и B, но отличаются (размер, дата)', amb: 'В A несколько файлов с таким именем — пара не определена', new: 'Файлы, которые есть только в B. Снять — останутся файлы из A' };
+  document.getElementById('stChips').innerHTML = ['del', 'same', 'chg', 'amb', 'new'].filter(st => st !== 'amb' || c.amb).map(st =>
+    `<label class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="${TIPS[st]}"><input type="checkbox"${view.st[st] ? ' checked' : ''}>` +
+    `${{ del: 'Только в A', same: 'Идентичны', chg: 'Изменены', amb: 'Неоднозначно', new: 'Только в B' }[st]} <b>${num(c[st])}</b>` +
+    (st === 'chg' && na + nb ? ` <span class="nw" id="newerSum" title="Сколько изменённых новее в A и в B${c.chg - na - nb ? '; у остальных даты равны' : ''}">новее A ${num(na)} · B ${num(nb)}</span>` : '') + `</label>`).join('');
   bar.hidden = false; wrap.hidden = false;
   renderFilterBar();
   document.getElementById('hA').textContent = `Слева (A): ${S.A.result.root}`;
@@ -1673,34 +1684,54 @@ function renderResults() {
   buildRows(); renderRows(); renderDiag();
 }
 
-// Строка «Файлы: … · Типы файлов: …» над таблицей
+// Строка «Показать» над таблицей: типы файлов (выпадающий список) и подпапки
+const extLabel = e => e ? e.toUpperCase() : 'без расширения';
 function renderFilterBar() {
-  const fb = document.getElementById('filterBar'); fb.hidden = false;
-  document.querySelectorAll('#baseSeg button').forEach(b => b.classList.toggle('on', b.dataset.b === CMP.base));
-  const sel = new Set(CMP.extSel);
-  const shown = CMP.exts.slice(0, 40);
-  for (const e of sel) if (!shown.some(x => x[0] === e)) shown.push([e, 0]);
-  document.getElementById('extChips').innerHTML =
-    `<button class="small xall${sel.size ? '' : ' on'}" data-e="" title="Сравнивать файлы всех типов">Все типы</button>` +
-    shown.map(([e, n]) => `<span class="xchip${sel.has(e) ? ' on' : ''}" data-e="${esc(e)}" title="${sel.size ? 'Щелчок — добавить или убрать' : 'Щелчок — сравнивать только этот тип'}">${esc(e.toUpperCase())} <b>${num(n)}</b></span>`).join('') +
-    (CMP.exts.length > 40 ? `<span class="muted">и ещё ${CMP.exts.length - 40} — в Настройках</span>` : '');
+  document.getElementById('filterBar').hidden = false;
+  document.getElementById('subA').checked = !settings.flatA;
+  document.getElementById('subB').checked = !settings.flatB;
+  const all = CMP.exts, on = all.filter(([e]) => !extIsOff(e));
+  const work = all.filter(([e]) => !SERVICE_EXT.has(e)), serv = all.filter(([e]) => SERVICE_EXT.has(e));
+  const btn = document.getElementById('extBtn');
+  const workOnly = on.length === work.length && work.every(([e]) => !extIsOff(e));
+  btn.textContent = on.length === all.length ? 'Типы: все ▾' : workOnly ? `Типы: все рабочие (${on.length}) ▾` : `Типы: ${on.length} из ${all.length} ▾`;
+  btn.classList.toggle('primary', on.length !== all.length && !workOnly);
+  const item = ([e, n]) => `<label><input type="checkbox" data-e="${esc(e)}"${extIsOff(e) ? '' : ' checked'}> ${esc(extLabel(e))} <b>${num(n)}</b></label>`;
+  document.getElementById('extList').innerHTML =
+    `<div class="eh"><button class="small" data-x="work" title="Все, кроме служебных">Рабочие</button><button class="small" data-x="all">Все</button><button class="small" data-x="none">Ни одного</button></div>` +
+    work.map(item).join('') +
+    (serv.length ? `<div class="sep">Служебные — по умолчанию не сравниваются</div>` + serv.map(item).join('') : '');
 }
-function setExtFilter(list) {
-  settings.ext = list.join(', ');
-  document.getElementById('cExt').value = settings.ext;
-  saveSettings(); log('Типы файлов: ' + (settings.ext || 'все')); recompute();
+function setExtOn(e, on) {
+  const off = new Set(settings.extOff), onS = new Set(settings.extOn);
+  off.delete(e); onS.delete(e);
+  if (SERVICE_EXT.has(e)) { if (on) onS.add(e); } else if (!on) off.add(e);
+  settings.extOff = [...off]; settings.extOn = [...onS];
 }
 function initFilterBar() {
-  document.querySelectorAll('#baseSeg button').forEach(b => b.onclick = () => {
-    settings.base = b.dataset.b; saveSettings(); log('Файлы: ' + b.textContent); recompute();
+  const list = document.getElementById('extList');
+  document.getElementById('extBtn').onclick = e => { e.stopPropagation(); list.hidden = !list.hidden; };
+  // путь события берётся на момент щелчка: список перерисовывается, и нажатая кнопка уже может быть удалена
+  document.addEventListener('click', e => { if (!list.hidden && !e.composedPath().some(n => n.id === 'extDD')) list.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') list.hidden = true; });
+  list.addEventListener('change', e => {
+    const cb = e.target.closest('input[data-e]'); if (!cb) return;
+    setExtOn(cb.dataset.e, cb.checked); saveSettings(); log(`Тип ${extLabel(cb.dataset.e)}: ${cb.checked ? 'сравнивается' : 'не сравнивается'}`); recompute();
   });
-  document.getElementById('extChips').onclick = e => {
-    const t = e.target.closest('[data-e]'); if (!t || !CMP) return;
-    const x = t.dataset.e;
-    if (!x) { setExtFilter([]); return; }
-    const sel = new Set(CMP.extSel);
-    if (sel.has(x)) sel.delete(x); else sel.add(x);
-    setExtFilter([...sel]);
+  list.addEventListener('click', e => {
+    const b = e.target.closest('button[data-x]'); if (!b || !CMP) return;
+    if (b.dataset.x === 'work') { settings.extOff = []; settings.extOn = []; }
+    else for (const [x] of CMP.exts) setExtOn(x, b.dataset.x === 'all');
+    saveSettings(); log('Типы: ' + b.textContent); recompute();
+  });
+  document.getElementById('stChips').addEventListener('change', e => {
+    const l = e.target.closest('label[data-st]'); if (!l) return;
+    view.st[l.dataset.st] = e.target.checked;
+    settings.hide = Object.keys(view.st).filter(k => !view.st[k]);
+    saveSettings(); renderResults();
+  });
+  for (const id of ['A', 'B']) document.getElementById('sub' + id).onchange = e => {
+    settings['flat' + id] = !e.target.checked; saveSettings(); log(`Подпапки ${id}: ` + (e.target.checked ? 'учитываются' : 'не учитываются')); recompute();
   };
 }
 
@@ -1866,21 +1897,12 @@ function initResultsUI() {
     clearTimeout(t);
     t = setTimeout(() => { view.q = e.target.value; vp.scrollTop = 0; if (CMP) { buildRows(); renderRows(); } }, 150);
   });
-  for (const id of ['A', 'B']) {
-    const cb = document.getElementById('flat' + id);
-    cb.checked = !!settings['flat' + id];
-    cb.onchange = () => { settings['flat' + id] = cb.checked; saveSettings(); log(`Без вложенных папок в ${id}: ` + (cb.checked ? 'да' : 'нет')); recompute(); };
-  }
-  document.getElementById('onlyDiff').onchange = e => {
-    settings.onlyDiff = e.target.checked; view.st.same = !settings.onlyDiff; saveSettings(); renderResults();
-  };
   document.getElementById('expandAll').onclick = () => { view.collapsed.clear(); buildRows(); renderRows(); };
   document.getElementById('collapseAll').onclick = () => {
     for (const p of CMP.pairs) view.collapsed.add(p.dirKey);
     vp.scrollTop = 0; buildRows(); renderRows();
   };
-  view.st.same = !settings.onlyDiff;
-  for (const k of settings.hide) if (k in view.st && k !== 'same') view.st[k] = false;
+  for (const k of settings.hide) if (k in view.st) view.st[k] = false;
   PHONE_MQ.addEventListener('change', () => {
     ROW_H = calcRowH();
     if (CMP) { buildRows(); renderRows(); }
@@ -2233,10 +2255,12 @@ function buildReport() {
   L.push(`Версия: ${APP_VERSION} · браузер: ${chrome} · ${launchMode()}`);
   L.push(`Сопоставление: ${settings.match === 'path' ? 'строго по пути' : 'по файлам (тот же путь, иначе тот же файл в любой папке)'}`);
   L.push(`Критерии: размер ${settings.size ? 'да' : 'нет'}, дата ${settings.date ? 'да, допуск ' + settings.tol + ' с' : 'нет'}` +
-    (settings.ext.trim() ? `, только расширения: ${settings.ext}` : ''));
+    '');
   L.push('Исключения: ' + (activeMasks().join(', ') || 'нет'));
   L.push(`Вложенные папки: A — ${settings.flatA ? 'не учитываются' : 'учитываются'}, B — ${settings.flatB ? 'не учитываются' : 'учитываются'}`);
-  L.push('Файлы: ' + (settings.base === 'a' ? 'только из A (файлы «только в B» не учитываются)' : settings.base === 'b' ? 'только из B (файлы «только в A» не учитываются)' : 'все'));
+  const SHOWN = { del: 'только в A', same: 'идентичны', chg: 'изменены', amb: 'неоднозначно', new: 'только в B' };
+  L.push('Показаны: ' + ['del', 'same', 'chg', 'amb', 'new'].filter(k => view.st[k] && (k !== 'amb' || (CMP && CMP.counts.amb))).map(k => SHOWN[k]).join(', '));
+  if (CMP) { const offT = CMP.exts.filter(([e]) => extIsOff(e)).map(([e]) => extLabel(e)); if (offT.length) L.push('Не сравниваются типы: ' + offT.join(', ')); }
   for (const s of sides) {
     const r = s.result;
     L.push('');

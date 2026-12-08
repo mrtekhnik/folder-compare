@@ -36,7 +36,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   // фильтры
   await load(p);
   await p.click('#viewSeg [data-v="two"]');
-  await p.check('#onlyDiff'); await p.waitForTimeout(100);
+  await p.uncheck('#stChips [data-st="same"] input'); await p.waitForTimeout(100);
   check(await p.locator('#vcontent .vr.t').count() === 7, '«Только различия» в двух панелях: 7 строк');
   await p.fill('#search', 'планка'); await p.waitForTimeout(300);
   check(await p.locator('#vcontent .vr.t').count() === 2, 'поиск «планка»: 2 строки (06 и 061)');
