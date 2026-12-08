@@ -1,0 +1,94 @@
+// Автотест 3.4: группы по A / по B / нет; папка плашкой; выделение строки и стрелки; линии на цветном фоне.
+const { chromium } = require('playwright');
+let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
+const T = Date.UTC(2026, 11, 1, 10);
+// A — проект: файлы в КД и PDF; B — пакет: те же файлы в корне + новый
+const A = [['КД/деталь-1.idw', 10, T], ['КД/деталь-2.idw', 11, T], ['КД/деталь-3.idw', 12, T], ['PDF/деталь-1.pdf', 20, T], ['PDF/деталь-2.pdf', 21, T], ['Сборка.iam', 30, T], ['КД/лишний.idw', 5, T]];
+const B = [['деталь-1.idw', 10, T], ['деталь-2.idw', 15, T + 3600e3], ['деталь-3.idw', 12, T], ['деталь-1.pdf', 20, T], ['деталь-2.pdf', 22, T], ['Сборка.iam', 30, T], ['новый.pdf', 9, T]];
+const feed = p => p.evaluate(({ A, B }) => {
+  const f = (side, root, list) => {
+    const files = list.map(([n, s, m]) => { const x = new File([new Uint8Array(s)], n.split('/').pop(), { lastModified: m }); Object.defineProperty(x, 'webkitRelativePath', { value: root + '/' + n }); return x; });
+    const inp = document.querySelector(`#side-${side} [data-f="dirinput"]`);
+    Object.defineProperty(inp, 'files', { configurable: true, value: files }); inp.dispatchEvent(new Event('change'));
+  };
+  f('A', 'Проект', A); f('B', 'Пакет', B);
+}, { A, B });
+const groups = p => p.$$eval('#vcontent .vr.g', els => els.map(e => e.textContent.split('·')[0].replace(/[▾▸]/g, '').trim()));
+const files = p => p.$$eval('#vcontent .vr.t', els => els.map(e => { const a = e.querySelector('.an'), b = e.querySelector('.bn');
+  return [(a && a.querySelector('.n1') ? a.querySelector('.n1').textContent : ''), (a && a.querySelector('.fold') ? a.querySelector('.fold').textContent : ''), (b && b.querySelector('.fold') ? b.querySelector('.fold').textContent : '')].join('|'); }));
+const sel = p => p.evaluate(() => { const r = document.querySelector('#vcontent .vr.sel'); return r ? (r.querySelector('.n1') || r.querySelector('.bn') || r).textContent.trim() : null; });
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  await feed(p); await p.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await p.waitForTimeout(300);
+  console.log('Группы');
+  check(await p.$eval('#groupSeg .on', e => e.textContent) === 'по B', 'по умолчанию — группы по папкам B (как раньше)');
+  let g = await groups(p); console.log('       ', g.join(' / '));
+  check(g.join('/') === '(корень папки)/КД', 'по B: корень пакета и «КД» (лишний файл есть только в A)');
+  let f = await files(p);
+  check(f.includes('деталь-1.idw|КД|') && f.includes('деталь-1.pdf|PDF|'), 'папка A у файла — отдельной плашкой: КД, PDF');
+  await p.click('#groupSeg [data-g="a"]'); await p.waitForTimeout(100);
+  g = await groups(p); console.log('       ', g.join(' / '));
+  check(g.join('/') === '(корень папки)/PDF/КД', 'по A: группы — папки проекта: корень, PDF, КД (новый файл пакета — в корне)');
+  f = await files(p);
+  check(f.includes('деталь-2.idw||(корень)') || f.some(x => x.startsWith('деталь-2.idw||')), 'при группах по A плашка папки — у B: ' + f.filter(x => x.startsWith('деталь-2.idw')).join(','));
+  check(f.filter(x => x.startsWith('деталь-')).every(x => x.split('|')[1] === ''), 'при группах по A у файлов A плашки нет (папка = группа)');
+  await p.click('#groupSeg [data-g="none"]'); await p.waitForTimeout(100);
+  g = await groups(p); f = await files(p);
+  check(g.length === 0 && f.length === 8, 'нет: общий список без строк папок, 8 файлов');
+  check(f.includes('деталь-1.idw|КД|') && f.includes('лишний.idw|КД|'), 'без групп папка видна у каждого файла');
+  await p.reload(); await p.waitForTimeout(300); await feed(p); await p.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await p.waitForTimeout(200);
+  check(await p.$eval('#groupSeg .on', e => e.textContent) === 'нет', 'выбор групп запоминается');
+  await p.click('#groupSeg [data-g="b"]');
+  console.log('Папка — плашкой');
+  await p.waitForTimeout(200); const st = await p.$eval('#vcontent .vr.t .fold', e => { const c = getComputedStyle(e), i = getComputedStyle(e.querySelector('.fi')); return { bg: c.backgroundColor, w: e.getBoundingClientRect().width, pw: e.parentElement.getBoundingClientRect().width, icon: i.width }; });
+  console.log('       ', JSON.stringify(st));
+  check(st.bg !== 'rgba(0, 0, 0, 0)' && st.w < st.pw && st.icon === '12px', 'папка: серая плашка со значком папки, по ширине текста');
+  console.log('Линии между строками');
+  const bc = await p.$eval('#vcontent .vr.st-chg', e => getComputedStyle(e).borderBottomColor);
+  check(bc === 'rgba(15, 23, 42, 0.11)', 'линия строки полупрозрачная тёмная — видна и на жёлтом фоне: ' + bc);
+  console.log('Выделение и стрелки');
+  check(await sel(p) === null, 'сначала ничего не выделено');
+  await p.click('#vcontent .vr.t:nth-child(3) .an'); 
+  const s1 = await sel(p); check(!!s1, 'щелчок по строке — выделена: ' + s1);
+  await p.keyboard.press('ArrowDown'); const s2 = await sel(p);
+  await p.keyboard.press('ArrowDown'); const s3 = await sel(p);
+  await p.keyboard.press('ArrowUp'); const s4 = await sel(p);
+  check(s2 !== s1 && s3 !== s2 && s4 === s2, `↓ ↓ ↑: ${s1} → ${s2} → ${s3} → ${s4}`);
+  await p.keyboard.press('End'); const sEnd = await sel(p);
+  await p.keyboard.press('ArrowDown'); check(await sel(p) === sEnd, 'End — последний файл, дальше вниз не уходит');
+  await p.keyboard.press('ArrowDown'); 
+  const names = await p.$$eval('#vcontent .vr.t', els => els.map(e => (e.querySelector('.n1') || e.querySelector('.bn')).textContent.trim()));
+  check(sEnd === names[names.length - 1], 'последний: ' + sEnd);
+  await p.keyboard.press('Home'); check(await sel(p) === names[0], 'Home — первый файл (строки папок пропускаются)');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  check(await p.isVisible('#pvDlg'), 'Enter — крупный просмотр выделенного');
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150); await p.keyboard.press('Escape');
+  check(await sel(p) === names[1], 'листание в просмотре двигает выделение в таблице');
+  await p.fill('#search', ''); await p.focus('#search'); await p.keyboard.press('ArrowDown');
+  check(await sel(p) === names[1], 'в поле поиска стрелки не двигают выделение');
+  console.log('Длинный список: прокрутка за выделением');
+  const big = await b.newPage({ viewport: { width: 1500, height: 900 } });
+  await big.goto('http://localhost:8765/'); await big.waitForTimeout(300);
+  await big.evaluate(T => { const mk = (side, ch) => { const files = []; for (let i = 0; i < 300; i++) { const x = new File([new Uint8Array(ch && i % 2 ? 6 : 5)], `f${String(i).padStart(3, '0')}.pdf`, { lastModified: T }); Object.defineProperty(x, 'webkitRelativePath', { value: 'R/f' + String(i).padStart(3, '0') + '.pdf' }); files.push(x); }
+    const inp = document.querySelector(`#side-${side} [data-f="dirinput"]`); Object.defineProperty(inp, 'files', { configurable: true, value: files }); inp.dispatchEvent(new Event('change')); }; mk('A', 0); mk('B', 1); }, T);
+  await big.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await big.waitForTimeout(200);
+  for (const mode of ['page', 'own']) {
+    await big.evaluate(m => { settings.tableScroll = m; saveSettings(); fitTable(); renderRows(); }, mode);
+    await big.$eval('#resultsCard', e => e.scrollIntoView()); await big.waitForTimeout(150);
+    await big.click('#vcontent .vr.t:nth-child(2) .an');
+    for (let i = 0; i < 60; i++) await big.keyboard.press('ArrowDown');
+    await big.keyboard.press('PageDown'); await big.waitForTimeout(200);
+    const v = await big.evaluate(() => { const r = document.querySelector('#vcontent .vr.sel'); if (!r) return null; const b = r.getBoundingClientRect(), h = document.querySelector('.vhead.h2').getBoundingClientRect();
+      return { name: r.querySelector('.n1').textContent, top: Math.round(b.top), bottom: Math.round(b.bottom), ih: innerHeight, head: Math.round(h.bottom) }; });
+    console.log('       ', mode, JSON.stringify(v));
+    check(v && v.bottom <= v.ih && v.top >= 0 && +v.name.slice(1, 4) > 70, `${mode === 'page' ? 'вместе со страницей' : 'своя прокрутка'}: выделенная строка всегда на экране (${v && v.name})`);
+    await big.keyboard.press('Home'); await big.waitForTimeout(150);
+    const h = await big.evaluate(() => { const r = document.querySelector('#vcontent .vr.sel'), hd = document.querySelector('.vhead.h2').getBoundingClientRect(); return r && r.getBoundingClientRect().top >= hd.bottom - 1 && r.querySelector('.n1').textContent; });
+    check(h === 'f000.pdf', 'Home — первая строка видна под шапкой');
+  }
+  check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.click('#vcontent .vr.t:nth-child(4) .an'); await p.screenshot({ path: '/home/claude/work/rows-pc.png' });
+  await b.close();
+  console.log(fails ? `\nИТОГ: FAIL ${fails}` : '\nИТОГ: всё прошло'); process.exit(fails ? 1 : 0);
+})();

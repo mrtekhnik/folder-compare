@@ -21,6 +21,8 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
     console.log(`ПК ${W}×${H}`);
     const p = await b.newPage({ viewport: { width: W, height: H } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+    check(await p.evaluate(() => settings.tableScroll === 'page' && document.querySelector('input[name="tScroll"][value="page"]').checked), 'по умолчанию прокрутка — вместе со страницей');
+    await p.evaluate(() => { document.getElementById('settingsCard').open = true; }); await p.check('input[name="tScroll"][value="own"]'); await p.evaluate(() => { document.getElementById('settingsCard').open = false; });
     await feed(p); await p.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await p.waitForTimeout(300);
     await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.waitForTimeout(200);
     let g = await geo(p); console.log('       ', JSON.stringify(g));
@@ -69,7 +71,7 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
   }
   console.log('Телефон 393');
   const m = await (await b.newContext({ viewport: { width: 393, height: 820 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true })).newPage();
-  await m.goto('http://localhost:8765/'); await m.waitForTimeout(300); await feed(m); await m.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await m.waitForTimeout(300);
+  await m.goto('http://localhost:8765/'); await m.waitForTimeout(300); await m.evaluate(() => { settings.tableScroll = 'own'; saveSettings(); }); await feed(m); await m.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await m.waitForTimeout(300);
   await m.$eval('#resultsCard', e => e.scrollIntoView()); await m.waitForTimeout(200);
   let g = await geo(m); console.log("       ", JSON.stringify(g));
   check(g.wBottom <= g.ih && g.wBottom >= g.ih - 40, `таблица до низа экрана (${g.wBottom} из ${g.ih})`);

@@ -91,7 +91,11 @@ header .menu-btn{margin-left:auto;background:transparent;color:#fff;border-color
 #treeDlg .foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .vr.t .fold{color:var(--muted);font-weight:400}
 .vr.t .n1,.vr.t .fold{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vr.t .fold{font-size:12px}
+.vr.t .fold{font-size:11.5px;color:#4b5563;background:#eef1f5;border-radius:4px;padding:0 6px;width:fit-content;max-width:100%;line-height:17px;margin-top:2px}
+.fold .fi{display:inline-block;width:12px;height:9px;margin-right:4px;vertical-align:-0.5px;background:#94a3b8;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M0 1a1 1 0 0 1 1-1h3.2l1.3 1.4H11a1 1 0 0 1 1 1V8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z'/%3E%3C/svg%3E") no-repeat center/contain;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M0 1a1 1 0 0 1 1-1h3.2l1.3 1.4H11a1 1 0 0 1 1 1V8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z'/%3E%3C/svg%3E") no-repeat center/contain}
+.vr.sel{outline:2px solid var(--accent);outline-offset:-2px;position:relative;z-index:1}
 .vtable.tall .vr{height:46px;line-height:normal}
 .vtable.tall .vr.g{align-items:center}
 .vtable.tall .vr.t>div{display:flex;flex-direction:column;justify-content:center}
@@ -180,7 +184,8 @@ body.pgscroll .vhead{position:sticky;top:var(--ctlh,0px);z-index:11}
 #btnFull.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .vinner{position:relative}
 .vcontent{position:absolute;left:0;right:0;top:0}
-.vr{height:28px;line-height:28px;font-size:13px;border-bottom:1px solid #eef0f3}
+.vr{height:28px;line-height:28px;font-size:13px;border-bottom:1px solid rgba(15,23,42,.11)}
+.vr.f,.vr.t{cursor:default}
 .vr.g{display:flex;gap:6px;padding:0 8px;background:#f3f4f6;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden}
 .vr.g .tw{width:14px;display:inline-block;color:var(--muted)}
 .vr.f .num{text-align:right;font-variant-numeric:tabular-nums}
@@ -380,8 +385,8 @@ table.diag td.num{text-align:right}
         <div class="excl-list" id="layoutList"></div>
         <div class="row"><button id="layoutReset" class="small">Порядок по умолчанию</button></div>
         <h3 style="margin-top:14px">Прокрутка таблицы</h3>
-        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя — таблица на всю высоту окна, панель над ней остаётся на месте</label></div>
-        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей — таблица целиком, шапка и панель прилипают к верху</label></div>
+        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей — таблица целиком, шапка и панель прилипают к верху (по умолчанию)</label></div>
+        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя — таблица на высоту окна со своей прокруткой</label></div>
       </div>
     </div>
   </details>
@@ -414,6 +419,7 @@ table.diag td.num{text-align:right}
     </div>
     <div class="row ctl" id="viewBar" hidden>
       <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
+      <span title="Как собирать файлы в группы: по папкам A, по папкам B или общим списком">Группы: <span class="seg" id="groupSeg"><button data-g="a">по A</button><button data-g="b">по B</button><button data-g="none">нет</button></span></span>
       <label title="Картинки файлов: изображения, PDF, DXF, DWG, SolidWorks, Inventor. Щелчок — крупно"><input type="checkbox" id="thumbs"> Миниатюры</label>
       <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:260px">
       <button class="small" id="expandAll" title="Развернуть все папки">Развернуть</button>
@@ -445,9 +451,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.3', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.4', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.4': ['Прокрутка таблицы по умолчанию — вместе со страницей (колесо работает везде одинаково)', 'Группы: по папкам A · по папкам B · без групп', 'Строку можно выделить щелчком и ходить стрелками ↑ ↓ (PgUp/PgDn, Home/End), Enter — крупный просмотр', 'Папка файла — серой плашкой со значком, отдельно от имени', 'Линии между строками видны и на цветном фоне'],
   '3.3': ['Таблица результата — на всю высоту окна (раньше 62 %)', 'Кнопка «⛶ Во весь экран»: результат с панелью на всё окно, Esc — обратно', 'Настройки → Вид страницы → «Прокрутка таблицы»: своя или вместе со страницей (шапка и панель прилипают к верху)'],
   '3.2': ['Увеличенный просмотр: нажать и тянуть левой кнопкой — перемещение картинки (A и B вместе); щелчок без движения — как раньше, обратно'],
   '3.1': ['Компактная панель над таблицей без повторов: «Показать» — галочки Только в A · Идентичны · Изменены · Только в B (заменяют «Только различия» и «Только из A / из B»)', '«Типы ▾» — выпадающий список с галочками; служебные типы (ipj, tmp, log, dwl…) по умолчанию не сравниваются', '«Подпапки: A B» — галочка включена = подпапки учитываются', '«Только расширения» убрано из Настроек, вторая кнопка «Сканировать и сравнить» — только если блок кнопок скрыт'],
@@ -662,7 +669,8 @@ const settings = {
   view: 'two',
   thumbs: false,
   extOff: [], extOn: [],
-  tableScroll: 'own'
+  tableScroll: 'page',
+  groupBy: 'b'
 };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
@@ -681,6 +689,9 @@ if (settings.base === 'b' && !settings.hide.includes('del')) settings.hide.push(
 delete settings.onlyDiff; delete settings.base;
 if (!Array.isArray(settings.extOff)) settings.extOff = [];
 if (!Array.isArray(settings.extOn)) settings.extOn = [];
+// 3.4: прокрутка по умолчанию — вместе со страницей (своя сбивалась при прокрутке колесом вне таблицы)
+if (!settings.scroll34) { settings.tableScroll = 'page'; settings.scroll34 = true; }
+if (!['a', 'b', 'none'].includes(settings.groupBy)) settings.groupBy = 'b';
 // Служебные типы файлов: по умолчанию не сравниваются (можно включить в списке «Типы»)
 const SERVICE_EXT = new Set(['ipj', 'lck', 'bak', 'tmp', 'temp', 'log', 'ini', 'db', 'dwl', 'dwl2', 'sv$', '$$$', 'old', 'lnk', 'url', 'err', 'dmp', 'ds_store', 'sldbak', 'swbak', 'ac$', 'xlk', 'wbk', 'asd']);
 const extIsOff = e => settings.extOn.includes(e) ? false : settings.extOff.includes(e) ? true : SERVICE_EXT.has(e);
@@ -1586,7 +1597,7 @@ let ROW_H = PHONE_MQ.matches ? 52 : 28;
 // ПК, «Две панели»: если есть файлы из других папок A — строки в две строчки (имя / папка A)
 function calcRowH() {
   const th = !!settings.thumbs;
-  const tall = !th && !PHONE_MQ.matches && settings.view !== 'list' && !!(CMP && CMP.moved);
+  const tall = !th && !PHONE_MQ.matches && settings.view !== 'list' && !!(CMP && (CMP.moved || settings.groupBy === 'none'));
   document.getElementById('vtable').classList.toggle('tall', tall);
   document.getElementById('vtable').classList.toggle('thumbs', th);
   if (th) { GROUP_H = PHONE_MQ.matches ? 44 : 32; return PHONE_MQ.matches ? (settings.view === 'list' ? 100 : 104) : 64; }
@@ -1757,12 +1768,20 @@ function initFilterBar() {
   };
 }
 
+// Папка группы: по A — папка файла в A (для «только в B» — в B), по B — наоборот; «нет» — одна общая группа без строки
+function groupDir(pr) {
+  const gb = settings.groupBy;
+  if (gb === 'none') return '';
+  const x = gb === 'a' ? (pr.a || pr.b) : (pr.b || pr.a);
+  return splitPath(x.p).dir;
+}
 function buildRows() {
   const q = view.q.trim().toLowerCase();
-  const groups = new Map();
+  const groups = new Map(), flat = settings.groupBy === 'none';
   for (const pr of CMP.pairs) {
-    let g = groups.get(pr.dirKey);
-    if (!g) groups.set(pr.dirKey, g = { key: pr.dirKey, dir: pr.dir, all: 0, diff: 0, items: [] });
+    const dir = groupDir(pr), key = dir.toLowerCase();
+    let g = groups.get(key);
+    if (!g) groups.set(key, g = { key, dir, all: 0, diff: 0, items: [] });
     g.all++; if (pr.status !== 'same') g.diff++;
     if (!view.st[pr.status]) continue;
     if (q && !pr.pathL.includes(q)) continue;
@@ -1773,8 +1792,8 @@ function buildRows() {
   let shown = 0;
   for (const g of list) {
     g.items.sort((x, y) => collator.compare(x.name, y.name));
-    const collapsed = !q && view.collapsed.has(g.key);
-    rows.push({ t: 'g', g, collapsed });
+    const collapsed = !flat && !q && view.collapsed.has(g.key);
+    if (!flat) rows.push({ t: 'g', g, collapsed });
     shown += g.items.length;
     if (!collapsed) for (const pr of g.items) rows.push({ t: 'f', pr });
   }
@@ -1808,7 +1827,13 @@ function rowTwo(p, i) {
   const a = p.a, b = p.b, th = settings.thumbs;
   const tb = c => th ? `<span class="thb" data-i="${i}" data-s="${c}"></span>` : '';
   const moved = a && b && a.p.toLowerCase() !== b.p.toLowerCase();
-  const fold = (x, c) => (moved && c === 'a') ? `<span class="fold">папка A: ${esc(splitPath(x.p).dir || 'корень')}</span>` : ''; // файл в другой папке A — папка второй строкой
+  // папка второй строкой — у той стороны, по которой НЕ группируем (при «нет» — у обеих, если папки разные)
+  const foldSide = settings.groupBy === 'a' ? 'b' : settings.groupBy === 'b' ? 'a' : null;
+  const fold = (x, c) => {
+    const d = splitPath(x.p).dir;
+    if (foldSide ? !(moved && c === foldSide) : !d) return '';
+    return `<span class="fold" title="Папка в ${c.toUpperCase()}: ${esc(d || 'корень')}"><i class="fi"></i>${esc(d || 'корень')}</span>`;
+  };
   if (p.status === 'amb') {
     const t = `${p.cands.length} файла с таким именем в A — ни один не совпал`;
     return `<div class="vr t st-amb" title="${esc(p.b.p + ' — ' + p.note)}">` +
@@ -1895,8 +1920,52 @@ function renderRows() {
   let html = '';
   for (let i = start; i < end; i++) html += rowHTML(V.rows[i], i);
   content.innerHTML = html;
+  [...content.children].forEach((el, k) => { const i = start + k; el.dataset.i = i; const r = V.rows[i]; if (r && r.t === 'f' && r.pr.key === V.sel) el.classList.add('sel'); });
   if (PHONE_MQ.matches) content.querySelectorAll('[data-full]').forEach(fitCell);
   if (settings.thumbs) fillThumbs(content);
+}
+
+// Выделенная строка: щелчок — выделить; ↑ ↓ PgUp PgDn Home End — переход; Enter — крупный просмотр
+function selIndex() { return V.sel ? V.rows.findIndex(r => r.t === 'f' && r.pr.key === V.sel) : -1; }
+function selectRow(i, scroll) {
+  const r = V.rows[i]; if (!r || r.t !== 'f') return;
+  V.sel = r.pr.key;
+  if (scroll) {
+    const vp = document.getElementById('vp'), top = V.off[i], bot = V.off[i + 1];
+    if (pageScroll()) {
+      const vpTop = vp.getBoundingClientRect().top, head = document.getElementById('ctlBox').offsetHeight + (document.querySelector('.vtable.two') ? document.querySelector('.vhead.h2').offsetHeight : document.querySelector('.vhead.h1').offsetHeight);
+      if (vpTop + top < head) window.scrollBy(0, vpTop + top - head);
+      else if (vpTop + bot > window.innerHeight) window.scrollBy(0, vpTop + bot - window.innerHeight);
+    } else {
+      if (top < vp.scrollTop) vp.scrollTop = top;
+      else if (bot > vp.scrollTop + vp.clientHeight) vp.scrollTop = bot - vp.clientHeight;
+    }
+  }
+  renderRows();
+}
+function moveSel(step) {
+  const n = V.rows.length; if (!n) return;
+  let i = selIndex();
+  if (i < 0) { i = step > 0 ? -1 : n; step = Math.sign(step); }
+  const dir = Math.sign(step); let left = Math.abs(step), j = i, last = -1;
+  while (left > 0) { j += dir; if (j < 0 || j >= n) break; if (V.rows[j].t === 'f') { last = j; left--; } }
+  if (last >= 0) selectRow(last, true);
+}
+function initRowKeys() {
+  document.addEventListener('keydown', e => {
+    if (!CMP || !V.rows.length || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!document.getElementById('pvDlg').hidden || !document.getElementById('extList').hidden || !document.getElementById('treeDlg').hidden) return;
+    const tg = e.target; if (tg && (tg.matches('input, textarea, select, [contenteditable]') && tg.type !== 'checkbox' && tg.type !== 'radio')) return;
+    if (document.getElementById('resultsCard').hidden || document.getElementById('vwrap').hidden) return;
+    const vp = document.getElementById('vp'), page = Math.max(1, Math.floor((pageScroll() ? window.innerHeight - 200 : vp.clientHeight) / ROW_H) - 1);
+    const k = e.key;
+    if (k === 'ArrowDown') moveSel(1); else if (k === 'ArrowUp') moveSel(-1);
+    else if (k === 'PageDown' && V.sel) moveSel(page); else if (k === 'PageUp' && V.sel) moveSel(-page);
+    else if (k === 'Home' && V.sel) { V.sel = null; moveSel(1); } else if (k === 'End' && V.sel) { V.sel = null; moveSel(-1); }
+    else if (k === 'Enter' && V.sel) { const i = selIndex(); if (i >= 0) openPreview(i); }
+    else return;
+    e.preventDefault();
+  });
 }
 
 function renderDiag() {
@@ -1942,6 +2011,14 @@ function initResultsUI() {
   window.addEventListener('scroll', () => {
     if (pageScroll() && CMP && !V.raf) V.raf = requestAnimationFrame(() => { V.raf = 0; renderRows(); });
   }, { passive: true });
+  document.querySelectorAll('#groupSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.g === settings.groupBy);
+    b.onclick = () => {
+      settings.groupBy = b.dataset.g; saveSettings(); log('Группы: ' + b.textContent);
+      document.querySelectorAll('#groupSeg button').forEach(x => x.classList.toggle('on', x === b));
+      view.collapsed.clear(); if (CMP) { buildRows(); renderRows(); }
+    };
+  });
   document.getElementById('btnFull').onclick = () => { setFull(!document.getElementById('resultsCard').classList.contains('full')); log('Во весь экран: ' + (document.getElementById('resultsCard').classList.contains('full') ? 'да' : 'нет')); };
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !document.getElementById('resultsCard').classList.contains('full')) return;
@@ -1958,6 +2035,8 @@ function initResultsUI() {
   document.getElementById('vcontent').addEventListener('click', e => {
     const t = e.target.closest('.thb[data-k]');
     if (t) { openPreview(+t.dataset.i); return; }
+    const fr = e.target.closest('.vr.t, .vr.f');
+    if (fr) { selectRow(+fr.dataset.i, false); return; }
     const g = e.target.closest('.vr.g'); if (!g) return;
     const k = g.dataset.g;
     if (view.collapsed.has(k)) view.collapsed.delete(k); else view.collapsed.add(k);
@@ -2260,6 +2339,7 @@ async function pvZoom(ev) {
 }
 async function openPreview(i) {
   const r = V.rows[i]; if (!r || r.t !== 'f') return;
+  if (V.sel !== r.pr.key) { V.sel = r.pr.key; renderRows(); }       // просмотр и выделение в таблице идут вместе
   PV.i = i; pvRevoke(); PV.zoom = false; PV.files = {};
   for (const id of ['pvA', 'pvB']) { const b = document.querySelector('#' + id + ' .img'); b.classList.remove('zoom'); delete b.dataset.big; delete b.dataset.kind; }
   const pr = r.pr;
@@ -2512,6 +2592,7 @@ document.getElementById('verLabel').textContent = `этап 1 · ${APP_VERSION}`
 initSettingsUI();
 initResultsUI();
 initFilterBar();
+initRowKeys();
 initThumbsUI();
 initTrees();
 renderResults();

@@ -1,4 +1,3 @@
-// Автотест сопоставления «по файлам» (по умолчанию) и «строго по пути». Нужен локальный сервер приложения на :8765 и tests/feed.js.
 // Автотест сопоставления «по файлам» (по умолчанию): проект (A) с подпапками ↔ пакет извещения (B) в другой папке.
 const { chromium } = require('playwright'); const feed = require('./feed.js');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -42,7 +41,7 @@ const B = [
   rows.forEach(r => console.log('      ', r.mid.padEnd(11), '|', (r.a || '·····').slice(0, 62).padEnd(62), '|', r.b));
   check(rows.length === 9, 'по умолчанию видны все 9 строк, включая «только в A»');
   const kark = rows.find(r => r.b.includes('Каркас'));
-  check(kark && kark.a === P + '01.00.00.00 СК Каркас.pdf' + 'папка A: 01 Каркас' && kark.mid === '=', 'файл в другой папке: слева имя, папка в A — второй строкой');
+  check(kark && kark.a === P + '01.00.00.00 СК Каркас.pdf' + '01 Каркас' && kark.mid === '=', 'файл в другой папке: слева имя, папка в A — второй строкой');
   const geo = await p.$eval('#vcontent .vr.t .an .fold', e => { const n = e.previousElementSibling.getBoundingClientRect(), f = e.getBoundingClientRect(), r = e.closest('.vr').getBoundingClientRect(); return { two: f.top >= n.bottom - 1, h: Math.round(r.height) }; });
   check(geo.two && geo.h === 46, 'папка — второй строкой под именем, строка 46 px');
   const dv = rows.find(r => r.b.includes('Двері праві'));
