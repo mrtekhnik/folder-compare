@@ -34,6 +34,7 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
     check(g.full && g.cTop === 0 && g.cH === g.ih && g.cW === g.iw && g.btn === '✕ Обычный вид', 'результат на всё окно, кнопка «✕ Обычный вид»');
     check(g.vpBottom <= g.ih && g.vpBottom >= g.ih - 30 && g.vis >= rows1, `таблица до низа окна, на всю ширину окна (${g.cW} px), строк ${g.vis} — без прокрутки страницы`);
     check(await p.isVisible('#stChips') && await p.isVisible('#search'), 'панель «Показать» и поиск — на месте');
+    check(await p.isHidden('#resultsCard > h2') && await p.isHidden('#resMsg') && await p.isHidden('#summary') && (await p.$eval('#filterBar', e => e.getBoundingClientRect().top)) < 20, 'во весь экран сверху сразу панель — без заголовка, сообщений и сводки');
     await p.$eval('#vp', e => e.scrollTop = 3000); await p.waitForTimeout(200);
     check(await p.evaluate(() => [...document.querySelectorAll('#vcontent .vr')].some(r => { const b = r.getBoundingClientRect(); return b.top > 100 && b.bottom < innerHeight; })), 'прокрутка таблицы во весь экран работает');
     await p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))); await p.waitForTimeout(200);

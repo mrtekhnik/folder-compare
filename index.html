@@ -188,6 +188,14 @@ body.pgscroll .vhead{position:sticky;top:var(--ctlh,0px);z-index:11}
 .vr.f,.vr.t{cursor:default}
 .vr.g{display:flex;gap:6px;padding:0 8px;background:#f3f4f6;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden}
 .vr.g .tw{width:14px;display:inline-block;color:var(--muted)}
+.vr.g .gl{color:var(--muted);font-weight:500}
+.vtable.two .vr.g.gab{display:grid;grid-template-columns:minmax(200px,1fr) 88px 158px 104px minmax(200px,1fr) 88px 158px;padding:0;gap:0}
+.vr.g.gab>div{display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;padding:0 8px}
+.vr.g.gab .ga{grid-column:1/4}.vr.g.gab .gm{grid-column:4;justify-content:center;color:var(--muted)}.vr.g.gab .gb{grid-column:5/8}
+.vr.g.gab .path{overflow:hidden;text-overflow:ellipsis}
+/* во весь экран — сверху только панель и шапка таблицы */
+#resultsCard.full>h2,#resultsCard.full #resMsg,#resultsCard.full #summary{display:none}
+#resultsCard.full{padding-top:8px}
 .vr.f .num{text-align:right;font-variant-numeric:tabular-nums}
 .vr.f .nm{padding-left:22px}
 .vr.st-same{color:var(--text)} .vr.st-same .stc{color:#15803d}
@@ -254,6 +262,9 @@ table.diag td.num{text-align:right}
   .vr{height:52px;line-height:normal}
   .vr.g{align-items:center;flex-wrap:nowrap}
   .vr.g .path{overflow:hidden;text-overflow:ellipsis}
+  .vtable.two .vr.g.gab{display:flex;gap:4px;padding:0 8px}
+  .vr.g.gab>div{padding:0}
+  .vr.g.gab .gb .muted{display:none}
   .vr.f{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"nm nm nm nm" "stc sa sb dd";align-content:center;row-gap:2px}
   .vr.f>div{padding:0 6px}
   .vr.f .nm{grid-area:nm;padding-left:22px;font-weight:600}
@@ -419,7 +430,7 @@ table.diag td.num{text-align:right}
     </div>
     <div class="row ctl" id="viewBar" hidden>
       <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
-      <span title="Как собирать файлы в группы: по папкам A, по папкам B или общим списком">Группы: <span class="seg" id="groupSeg"><button data-g="a">по A</button><button data-g="b">по B</button><button data-g="none">нет</button></span></span>
+      <span title="Как собирать файлы в группы: по папкам A, по папкам B, по паре папок A и B или общим списком">Группы: <span class="seg" id="groupSeg"><button data-g="a">по A</button><button data-g="b">по B</button><button data-g="ab" title="Группа — пара папок: слева папка в A, справа папка в B">A и B</button><button data-g="none">нет</button></span></span>
       <label title="Картинки файлов: изображения, PDF, DXF, DWG, SolidWorks, Inventor. Щелчок — крупно"><input type="checkbox" id="thumbs"> Миниатюры</label>
       <input type="search" id="search" placeholder="Поиск по имени или пути" style="width:260px">
       <button class="small" id="expandAll" title="Развернуть все папки">Развернуть</button>
@@ -451,9 +462,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.4', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.5', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.5': ['Группы «A и B»: группа — пара папок, слева папка в A, справа папка в B', 'Во весь экран — сверху только панель и шапка таблицы, как в обычном виде'],
   '3.4': ['Прокрутка таблицы по умолчанию — вместе со страницей (колесо работает везде одинаково)', 'Группы: по папкам A · по папкам B · без групп', 'Строку можно выделить щелчком и ходить стрелками ↑ ↓ (PgUp/PgDn, Home/End), Enter — крупный просмотр', 'Папка файла — серой плашкой со значком, отдельно от имени', 'Линии между строками видны и на цветном фоне'],
   '3.3': ['Таблица результата — на всю высоту окна (раньше 62 %)', 'Кнопка «⛶ Во весь экран»: результат с панелью на всё окно, Esc — обратно', 'Настройки → Вид страницы → «Прокрутка таблицы»: своя или вместе со страницей (шапка и панель прилипают к верху)'],
   '3.2': ['Увеличенный просмотр: нажать и тянуть левой кнопкой — перемещение картинки (A и B вместе); щелчок без движения — как раньше, обратно'],
@@ -691,7 +703,7 @@ if (!Array.isArray(settings.extOff)) settings.extOff = [];
 if (!Array.isArray(settings.extOn)) settings.extOn = [];
 // 3.4: прокрутка по умолчанию — вместе со страницей (своя сбивалась при прокрутке колесом вне таблицы)
 if (!settings.scroll34) { settings.tableScroll = 'page'; settings.scroll34 = true; }
-if (!['a', 'b', 'none'].includes(settings.groupBy)) settings.groupBy = 'b';
+if (!['a', 'b', 'ab', 'none'].includes(settings.groupBy)) settings.groupBy = 'b';
 // Служебные типы файлов: по умолчанию не сравниваются (можно включить в списке «Типы»)
 const SERVICE_EXT = new Set(['ipj', 'lck', 'bak', 'tmp', 'temp', 'log', 'ini', 'db', 'dwl', 'dwl2', 'sv$', '$$$', 'old', 'lnk', 'url', 'err', 'dmp', 'ds_store', 'sldbak', 'swbak', 'ac$', 'xlk', 'wbk', 'asd']);
 const extIsOff = e => settings.extOn.includes(e) ? false : settings.extOff.includes(e) ? true : SERVICE_EXT.has(e);
@@ -1597,7 +1609,7 @@ let ROW_H = PHONE_MQ.matches ? 52 : 28;
 // ПК, «Две панели»: если есть файлы из других папок A — строки в две строчки (имя / папка A)
 function calcRowH() {
   const th = !!settings.thumbs;
-  const tall = !th && !PHONE_MQ.matches && settings.view !== 'list' && !!(CMP && (CMP.moved || settings.groupBy === 'none'));
+  const tall = !th && !PHONE_MQ.matches && settings.view !== 'list' && settings.groupBy !== 'ab' && !!(CMP && (CMP.moved || settings.groupBy === 'none'));
   document.getElementById('vtable').classList.toggle('tall', tall);
   document.getElementById('vtable').classList.toggle('thumbs', th);
   if (th) { GROUP_H = PHONE_MQ.matches ? 44 : 32; return PHONE_MQ.matches ? (settings.view === 'list' ? 100 : 104) : 64; }
@@ -1691,7 +1703,7 @@ function renderResults() {
     resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">Папка B лежит внутри A (${esc(CMP.binAPath)}) — её ${num(CMP.exclBinA)} файлов исключены из A: сравнение идёт с остальными файлами проекта.</div>`);
   }
   if (CMP.match !== 'path' && CMP.moved) {
-    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">${num(CMP.moved)} файлов найдены в A в других папках — папка показана под именем.</div>`);
+    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">${num(CMP.moved)} файлов найдены в A в других папках — ${settings.groupBy === 'ab' ? 'обе папки показаны в строке группы' : 'папка показана под именем'}.</div>`);
   }
   const c = CMP.counts;
   const chip = (st, label) => `<span class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="Показать / скрыть">${label} <b>${num(c[st])}</b></span>`;
@@ -1772,6 +1784,10 @@ function initFilterBar() {
 function groupDir(pr) {
   const gb = settings.groupBy;
   if (gb === 'none') return '';
+  if (gb === 'ab') {        // пара папок: «папка A ⇄ папка B»; у «только в A / только в B» вторая сторона — \u0000 (нет)
+    const da = pr.a ? splitPath(pr.a.p).dir : '\u0000', db = pr.b ? splitPath(pr.b.p).dir : '\u0000';
+    return da + '\u0001' + db;
+  }
   const x = gb === 'a' ? (pr.a || pr.b) : (pr.b || pr.a);
   return splitPath(x.p).dir;
 }
@@ -1830,6 +1846,7 @@ function rowTwo(p, i) {
   // папка второй строкой — у той стороны, по которой НЕ группируем (при «нет» — у обеих, если папки разные)
   const foldSide = settings.groupBy === 'a' ? 'b' : settings.groupBy === 'b' ? 'a' : null;
   const fold = (x, c) => {
+    if (settings.groupBy === 'ab') return '';          // обе папки уже в строке группы
     const d = splitPath(x.p).dir;
     if (foldSide ? !(moved && c === foldSide) : !d) return '';
     return `<span class="fold" title="Папка в ${c.toUpperCase()}: ${esc(d || 'корень')}"><i class="fi"></i>${esc(d || 'корень')}</span>`;
@@ -1860,6 +1877,14 @@ function rowTwo(p, i) {
 function rowHTML(r, i) {
   if (r.t === 'g') {
     const g = r.g;
+    const cnt = `<span class="muted" style="font-weight:400">· файлов ${num(g.all)}${g.diff ? ` · различий ${num(g.diff)}` : ''}</span>`;
+    if (settings.groupBy === 'ab') {
+      const [da, db] = g.dir.split('\u0001');
+      const lab = d => d === '\u0000' ? '<span class="muted" style="font-weight:400">— нет —</span>' : `<span class="path">${esc(d || '(корень папки)')}</span>`;
+      const tw = `<span class="tw">${r.collapsed ? '▸' : '▾'}</span>`;
+      if (settings.view !== 'list') return `<div class="vr g gab" data-g="${esc(g.key)}"><div class="ga">${tw}<span class="gl">A:</span>${lab(da)}</div><div class="gm">⇄</div><div class="gb"><span class="gl">B:</span>${lab(db)} ${cnt}</div></div>`;
+      return `<div class="vr g" data-g="${esc(g.key)}">${tw}<span class="gl">A:</span>${lab(da)}<span class="muted">⇄</span><span class="gl">B:</span>${lab(db)} ${cnt}</div>`;
+    }
     return `<div class="vr g" data-g="${esc(g.key)}"><span class="tw">${r.collapsed ? '▸' : '▾'}</span>` +
       `<span class="path">${esc(g.dir || '(корень папки)')}</span>` +
       `<span class="muted" style="font-weight:400">· файлов ${num(g.all)}${g.diff ? ` · различий ${num(g.diff)}` : ''}</span></div>`;
@@ -2016,7 +2041,7 @@ function initResultsUI() {
     b.onclick = () => {
       settings.groupBy = b.dataset.g; saveSettings(); log('Группы: ' + b.textContent);
       document.querySelectorAll('#groupSeg button').forEach(x => x.classList.toggle('on', x === b));
-      view.collapsed.clear(); if (CMP) { buildRows(); renderRows(); }
+      view.collapsed.clear(); if (CMP) renderResults();
     };
   });
   document.getElementById('btnFull').onclick = () => { setFull(!document.getElementById('resultsCard').classList.contains('full')); log('Во весь экран: ' + (document.getElementById('resultsCard').classList.contains('full') ? 'да' : 'нет')); };

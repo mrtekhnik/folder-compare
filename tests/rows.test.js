@@ -33,6 +33,15 @@ const sel = p => p.evaluate(() => { const r = document.querySelector('#vcontent 
   f = await files(p);
   check(f.includes('деталь-2.idw||(корень)') || f.some(x => x.startsWith('деталь-2.idw||')), 'при группах по A плашка папки — у B: ' + f.filter(x => x.startsWith('деталь-2.idw')).join(','));
   check(f.filter(x => x.startsWith('деталь-')).every(x => x.split('|')[1] === ''), 'при группах по A у файлов A плашки нет (папка = группа)');
+  await p.click('#groupSeg [data-g="ab"]'); await p.waitForTimeout(150);
+  const gab = await p.$$eval('#vcontent .vr.g.gab', els => els.map(e => e.querySelector('.ga').textContent.replace(/[▾▸]/g, '').trim() + ' ⇄ ' + e.querySelector('.gb').textContent.split('·')[0].trim()));
+  console.log('       ', gab.join(' / '));
+  check(gab.length === 5 && ['A:КД ⇄ B:(корень папки)', 'A:PDF ⇄ B:(корень папки)', 'A:КД ⇄ B:— нет —', 'A:(корень папки) ⇄ B:(корень папки)', 'A:— нет — ⇄ B:(корень папки)'].every(x => gab.includes(x)), 'A и B: группа — пара папок (КД ⇄ корень, PDF ⇄ корень, корень ⇄ корень, КД ⇄ нет, нет ⇄ корень)');
+  console.log('       ', JSON.stringify(await p.$$eval('#vcontent .vr.g.gab', els => els.slice(0,1).map(e => [e.querySelector('.ga').getBoundingClientRect().left, e.querySelector('.gb').getBoundingClientRect().left, document.getElementById('hA').getBoundingClientRect().left, document.getElementById('hB').getBoundingClientRect().left]))));
+  check(await p.$$eval('#vcontent .vr.g.gab', els => els.every(e => { const a = e.querySelector('.ga').getBoundingClientRect(), b = e.querySelector('.gb').getBoundingClientRect(), A = document.getElementById('hA').getBoundingClientRect(), B = document.querySelector('#vcontent .vr.t .bn').getBoundingClientRect(); return Math.abs(a.left - A.left) < 2 && Math.abs(b.left - B.left) < 2; })), 'папка A — над левой панелью, папка B — над правой');
+  check(await p.locator('#vcontent .fold').count() === 0, 'плашек папок у файлов нет — обе папки в строке группы');
+  check(await p.locator('#vcontent .vr.st-new').count() === 1, 'новый файл пакета — в своей группе «нет ⇄ корень»');
+  await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.screenshot({ path: '/home/claude/work/rows-ab.png' });
   await p.click('#groupSeg [data-g="none"]'); await p.waitForTimeout(100);
   g = await groups(p); f = await files(p);
   check(g.length === 0 && f.length === 8, 'нет: общий список без строк папок, 8 файлов');
