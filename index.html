@@ -201,7 +201,8 @@ label.chip .nw{font-size:11.5px;color:#15803d;font-weight:600}
 #pvDlg .img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;color:var(--muted);background:#fafbfc}
 #pvDlg .img img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;cursor:zoom-in}
 #pvDlg .img.zoom{display:block;overflow:auto}
-#pvDlg .img.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+#pvDlg .img.zoom img{max-width:none;max-height:none;cursor:grab;-webkit-user-drag:none;user-select:none}
+#pvDlg .img.zoom.drag img{cursor:grabbing}
 #pvDlg .img.busy{cursor:progress}
 .empty{padding:24px;text-align:center;color:var(--muted)}
 table.diag{border-collapse:collapse;font-size:13px;margin-top:8px}
@@ -427,9 +428,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.1', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.2', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.2': ['Увеличенный просмотр: нажать и тянуть левой кнопкой — перемещение картинки (A и B вместе); щелчок без движения — как раньше, обратно'],
   '3.1': ['Компактная панель над таблицей без повторов: «Показать» — галочки Только в A · Идентичны · Изменены · Только в B (заменяют «Только различия» и «Только из A / из B»)', '«Типы ▾» — выпадающий список с галочками; служебные типы (ipj, tmp, log, dwl…) по умолчанию не сравниваются', '«Подпапки: A B» — галочка включена = подпапки учитываются', '«Только расширения» убрано из Настроек, вторая кнопка «Сканировать и сравнить» — только если блок кнопок скрыт'],
   '3.0': ['Изменённые файлы: видно, какой новее — «◀ A новее» / «B новее ▶» в середине, дата более нового файла выделена зелёным', 'В сводке: сколько изменённых новее в A и сколько в B'],
   '2.9': ['Над таблицей — «Типы файлов»: какие расширения сравнивать, щелчком по плашке с числом файлов', '«Файлы: Все · Только из A · Только из B»: сравниваются только файлы одной папки, лишние файлы другой не показываются и не считаются'],
@@ -2226,15 +2228,41 @@ function initThumbsUI() {
   document.getElementById('pvClose').onclick = closePreview;
   document.getElementById('pvPrev').onclick = () => pvStep(-1);
   document.getElementById('pvNext').onclick = () => pvStep(1);
-  document.getElementById('pvDlg').onclick = e => { if (e.target.id === 'pvDlg') closePreview(); else if (e.target.matches('#pvDlg .img img')) pvZoom(e); };
+  // Перетаскивание при увеличении: нажать и тянуть левой кнопкой; щелчок без движения — уменьшить обратно
+  let drag = null, dragMoved = false;
+  document.getElementById('pvDlg').addEventListener('pointerdown', e => {
+    const box = e.target.closest('#pvDlg .img.zoom');
+    if (!box || e.button !== 0) return;
+    e.preventDefault();
+    drag = { box, x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop, id: e.pointerId }; dragMoved = false;
+    box.setPointerCapture(e.pointerId); box.classList.add('drag');
+  });
+  document.getElementById('pvDlg').addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!dragMoved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    dragMoved = true;
+    drag.box.scrollLeft = drag.l - dx; drag.box.scrollTop = drag.t - dy;
+  });
+  const endDrag = e => { if (!drag || e.pointerId !== drag.id) return; drag.box.classList.remove('drag'); drag = null; };
+  document.getElementById('pvDlg').addEventListener('pointerup', endDrag);
+  document.getElementById('pvDlg').addEventListener('pointercancel', endDrag);
+  document.getElementById('pvDlg').addEventListener('dragstart', e => e.preventDefault());
+  document.getElementById('pvDlg').onclick = e => {
+    if (dragMoved) { dragMoved = false; return; }                // это было перетаскивание, а не щелчок
+    if (e.target.id === 'pvDlg') closePreview();
+    else if (e.target.closest('#pvDlg .img') && (e.target.matches('#pvDlg .img img') || e.target.closest('#pvDlg .img.zoom'))) pvZoom(e);
+  };
   // при увеличении A и B прокручиваются вместе
   const pvBoxes = ['pvA', 'pvB'].map(id => document.querySelector('#' + id + ' .img'));
-  let pvSync = false;
+  // ведущая — та сторона, которую прокручивают; прокрутка второй, выставленная отсюда, обратно не передаётся (без «эха»)
   pvBoxes.forEach((bx, n) => bx.addEventListener('scroll', () => {
-    if (pvSync || !PV.zoom) return; pvSync = true;
+    if (!PV.zoom) return;
+    if (bx._echo && Math.abs(bx.scrollLeft - bx._echo[0]) <= 1 && Math.abs(bx.scrollTop - bx._echo[1]) <= 1) { bx._echo = null; return; }
+    bx._echo = null;
     const o = pvBoxes[1 - n], fx = bx.scrollLeft / Math.max(1, bx.scrollWidth - bx.clientWidth), fy = bx.scrollTop / Math.max(1, bx.scrollHeight - bx.clientHeight);
     o.scrollLeft = fx * (o.scrollWidth - o.clientWidth); o.scrollTop = fy * (o.scrollHeight - o.clientHeight);
-    requestAnimationFrame(() => { pvSync = false; });
+    o._echo = [o.scrollLeft, o.scrollTop];
   }));
   document.addEventListener('keydown', e => {
     if (document.getElementById('pvDlg').hidden) return;

@@ -105,6 +105,17 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
         a.scrollLeft = (a.scrollWidth - a.clientWidth) * 0.7; return new Promise(res => setTimeout(() => res({ nw: im.naturalWidth, shown: Math.round(im.getBoundingClientRect().width), dpr: devicePixelRatio, fa: a.scrollLeft / (a.scrollWidth - a.clientWidth), fb: b2.scrollLeft / (b2.scrollWidth - b2.clientWidth) }), 200)); });
       check(z.shown >= r.w * 2.8 && Math.abs(z.nw / z.dpr - z.shown) <= 2, `${nm}: щелчок — увеличение ×3, перерисовано резко (${z.nw} точек на ${z.shown} px)`);
       check(Math.abs(z.fa - z.fb) < 0.02, `${nm}: при увеличении A и B прокручиваются вместе`);
+      // перетаскивание левой кнопкой
+      const before = await pg.evaluate(() => { const a = document.querySelector('#pvA .img'); a.scrollLeft = (a.scrollWidth - a.clientWidth) / 2; a.scrollTop = (a.scrollHeight - a.clientHeight) / 2; return { l: a.scrollLeft, t: a.scrollTop }; });
+      await pg.waitForTimeout(100);
+      const bx = await pg.$eval('#pvA .img', e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      await pg.mouse.move(bx.x, bx.y); await pg.mouse.down(); await pg.mouse.move(bx.x - 60, bx.y - 30, { steps: 4 }); await pg.mouse.move(bx.x - 150, bx.y - 80, { steps: 6 });
+      check(await pg.evaluate(() => document.querySelector('#pvA .img').classList.contains('drag')), `${nm}: при нажатии курсор «рука сжата»`);
+      await pg.mouse.up(); await pg.waitForTimeout(250);
+      const after = await pg.evaluate(() => { const a = document.querySelector('#pvA .img'), b2 = document.querySelector('#pvB .img');
+        return { l: a.scrollLeft, t: a.scrollTop, zoom: !!document.querySelector('#pvDlg .img.zoom'), fa: a.scrollLeft / (a.scrollWidth - a.clientWidth), fb: b2.scrollLeft / (b2.scrollWidth - b2.clientWidth) }; });
+      check(Math.abs(after.l - before.l - 150) <= 3 && Math.abs(after.t - before.t - 80) <= 3 && after.zoom, `${nm}: перетаскивание сдвигает картинку (${Math.round(after.l - before.l)}, ${Math.round(after.t - before.t)}) и не сбрасывает увеличение`);
+      check(Math.abs(after.fa - after.fb) < 0.02, `${nm}: при перетаскивании B едет вместе с A`);
       await pg.click('#pvA .img img'); await pg.waitForTimeout(150);
       check(await pg.evaluate(() => !document.querySelector('#pvDlg .img.zoom')), `${nm}: второй щелчок — обратно`);
       if (dpr === 1 && nm === 'drawing.pdf') await pg.screenshot({ path: SHOT + '/pv-pdf.png' });
