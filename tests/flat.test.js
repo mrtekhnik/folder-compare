@@ -22,7 +22,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   check(sum.includes('без вложенных папок: A и B (не учтено в подпапках: A 3, B 2)'), 'в сводке: «без вложенных папок: A и B (… A 3, B 2)»');
   const rows = await p.$$eval('#vcontent .vr.t .bn, #vcontent .vr.t .an', els => els.map(e => e.textContent).filter(Boolean));
   check(!rows.some(r => /c\.idw|d\.pdf|e\.dxf/.test(r)), 'файлы из подпапок в таблице не показаны');
-  await p.click('#btnReport'); check((await p.inputValue('#reportText')).includes('Вложенные папки: A — не учитываются, B — не учитываются'), 'в отчёте для чата указано');
+  await p.evaluate(() => showReport(false)); check((await p.inputValue('#reportText')).includes('Вложенные папки: A — не учитываются, B — не учитываются'), 'в отчёте для чата указано');
   await p.reload(); await p.waitForTimeout(300);
   check(!(await p.isChecked('#subA')) && !(await p.isChecked('#subB')), 'галочки запоминаются');
   await feed(p, 'A', 'Проект', A); await feed(p, 'B', 'Копия', B); await p.waitForTimeout(300);

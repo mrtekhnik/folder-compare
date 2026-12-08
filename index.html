@@ -187,6 +187,10 @@ body.pgscroll .vhead{position:sticky;top:var(--ctlh,0px);z-index:11}
 .vr{height:28px;line-height:28px;font-size:13px;border-bottom:1px solid rgba(15,23,42,.11)}
 .vr.f,.vr.t{cursor:default}
 .vr.g{display:flex;gap:6px;padding:0 8px;background:#f3f4f6;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden}
+.actrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.actrow #btnCompare{grid-column:2;min-width:340px;padding:9px 24px;font-size:14.5px}
+.actrow #btnClear{grid-column:3;justify-self:end}
+.actrow #compareHint{grid-column:1;grid-row:1}
 .vr.g .tw{width:14px;display:inline-block;color:var(--muted)}
 .vr.g .gl{color:var(--muted);font-weight:500}
 .vtable.two .vr.g.gab{display:grid;grid-template-columns:minmax(200px,1fr) 88px 158px 104px minmax(200px,1fr) 88px 158px;padding:0;gap:0}
@@ -249,7 +253,9 @@ table.diag td.num{text-align:right}
   [id^="side-"] .btns{display:grid;grid-template-columns:1fr 1fr}
   [id^="side-"] .btns button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   [id^="side-"] .btns .dd{display:block}
-  #btnCompare,#btnReport,#btnClear{flex:1 1 100%}
+  .actrow{grid-template-columns:1fr;justify-items:stretch}
+  .actrow #btnCompare,.actrow #btnClear,.actrow #compareHint{grid-column:1;grid-row:auto;min-width:0;justify-self:stretch}
+  .actrow #compareHint{text-align:center}
   input[type=text],input[type=number],input[type=search],select{font-size:16px}
   #search{width:100% !important}
   #viewBar{gap:8px}
@@ -321,6 +327,7 @@ table.diag td.num{text-align:right}
   <button class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" title="Меню">☰<span class="ml"> Меню</span></button>
   <div id="menu" hidden>
     <button data-m="set">Настройки</button>
+    <button data-m="rep">Отчёт для чата</button>
     <button data-m="up">Проверить обновления</button>
     <div class="menu-foot" id="menuFoot"></div>
   </div>
@@ -343,16 +350,10 @@ table.diag td.num{text-align:right}
   <div class="sides" id="sides"></div>
 
   <div class="card" id="actionsCard">
-    <div class="row">
-      <button id="btnCompare" class="primary">Сканировать и сравнить</button>
-      <button id="btnReport">Отчёт для чата</button>
-      <button id="btnClear" disabled>Очистить всё</button>
+    <div class="actrow">
       <span class="muted" id="compareHint"></span>
-    </div>
-    <div id="reportBox" hidden>
-      <p class="muted">Скопируйте этот текст и вставьте в чат с замечаниями.</p>
-      <div class="row"><button id="btnCopy">Скопировать</button><span id="copyState" class="muted"></span></div>
-      <textarea id="reportText" readonly></textarea>
+      <button id="btnCompare" class="primary">Сканировать и сравнить</button>
+      <button id="btnClear" disabled title="Закрыть обе папки и убрать результат. Настройки, базовая папка, недавние и миниатюры остаются; файлы не трогаются">Закрыть все</button>
     </div>
   </div>
 
@@ -455,6 +456,12 @@ table.diag td.num{text-align:right}
 
   <details class="card" id="logCard">
     <summary>Журнал</summary>
+    <div class="row"><button class="small" id="btnReport" title="Текст о текущем сравнении — для разбора замечаний в чате">Отчёт для чата</button></div>
+    <div id="reportBox" hidden>
+      <p class="muted">Скопируйте этот текст и вставьте в чат с замечаниями.</p>
+      <div class="row"><button id="btnCopy">Скопировать</button><button id="btnReportClose">Закрыть отчёт</button><span id="copyState" class="muted"></span></div>
+      <textarea id="reportText" readonly></textarea>
+    </div>
     <div id="log"></div>
   </details>
 </main>
@@ -462,9 +469,10 @@ table.diag td.num{text-align:right}
 <script>
 'use strict';
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.5', APP_DATE = '04.12.2026';
+const APP_VERSION = '3.6', APP_DATE = '04.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.6': ['«Сканировать и сравнить» — по центру и шире, «Закрыть все» (бывшее «Очистить всё») — справа', '«Отчёт для чата» перенесён в блок «Журнал» и в меню ☰; у отчёта есть кнопка «Закрыть»'],
   '3.5': ['Группы «A и B»: группа — пара папок, слева папка в A, справа папка в B', 'Во весь экран — сверху только панель и шапка таблицы, как в обычном виде'],
   '3.4': ['Прокрутка таблицы по умолчанию — вместе со страницей (колесо работает везде одинаково)', 'Группы: по папкам A · по папкам B · без групп', 'Строку можно выделить щелчком и ходить стрелками ↑ ↓ (PgUp/PgDn, Home/End), Enter — крупный просмотр', 'Папка файла — серой плашкой со значком, отдельно от имени', 'Линии между строками видны и на цветном фоне'],
   '3.3': ['Таблица результата — на всю высоту окна (раньше 62 %)', 'Кнопка «⛶ Во весь экран»: результат с панелью на всё окно, Esc — обратно', 'Настройки → Вид страницы → «Прокрутка таблицы»: своя или вместе со страницей (шапка и панель прилипают к верху)'],
@@ -1273,7 +1281,7 @@ function clearAll() {
   for (const s of sides) { clearSide(s); s.treePath = null; drawTree(s.id); }
   view.q = ''; view.collapsed.clear(); document.getElementById('search').value = '';
   document.getElementById('reportBox').hidden = true;
-  updateRelation(); refreshButtons(); log('Очищено всё');
+  updateRelation(); refreshButtons(); log('Закрыто всё');
 }
 
 // Окно выбора Chrome. У A и B одно общее запомненное место (id 'cmp'):
@@ -2339,6 +2347,7 @@ async function pvZoom(ev) {
   const boxes = ['pvA', 'pvB'].map(id => document.querySelector('#' + id + ' .img'));
   const rel = ev ? (() => { const r = ev.target.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; })() : [0.5, 0.5];
   const i = PV.i;
+  PV.placing = true;                 // пока стороны ставятся на место щелчка — общая прокрутка не вмешивается
   await Promise.all(boxes.map(async (box, n) => {
     const im = box.querySelector('img'); if (!im) return;
     const c = n ? 'b' : 'a', kind = box.dataset.kind;
@@ -2361,6 +2370,11 @@ async function pvZoom(ev) {
       box.scrollTop = im.offsetHeight * rel[1] - box.clientHeight / 2;
     } else im.style.width = '';
   }));
+  // события прокрутки от расстановки приходят позже — ждём их, потом снова включаем общую прокрутку
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  for (const b of boxes) b._echo = null;
+  PV.placing = false;
+  if (on && PV.zoom) boxes[0].dispatchEvent(new Event('scroll'));   // выровнять B по A
 }
 async function openPreview(i) {
   const r = V.rows[i]; if (!r || r.t !== 'f') return;
@@ -2431,7 +2445,7 @@ function initThumbsUI() {
   const pvBoxes = ['pvA', 'pvB'].map(id => document.querySelector('#' + id + ' .img'));
   // ведущая — та сторона, которую прокручивают; прокрутка второй, выставленная отсюда, обратно не передаётся (без «эха»)
   pvBoxes.forEach((bx, n) => bx.addEventListener('scroll', () => {
-    if (!PV.zoom) return;
+    if (!PV.zoom || PV.placing) return;
     if (bx._echo && Math.abs(bx.scrollLeft - bx._echo[0]) <= 1 && Math.abs(bx.scrollTop - bx._echo[1]) <= 1) { bx._echo = null; return; }
     bx._echo = null;
     const o = pvBoxes[1 - n], fx = bx.scrollLeft / Math.max(1, bx.scrollWidth - bx.clientWidth), fy = bx.scrollTop / Math.max(1, bx.scrollHeight - bx.clientHeight);
@@ -2580,6 +2594,7 @@ function setupMenu() {
     const k = e.target.closest('[data-m]'); if (!k) return;
     close();
     if (k.dataset.m === 'up') checkUpdate();
+    if (k.dataset.m === 'rep') showReport(true);
     if (k.dataset.m === 'set') { const c = document.getElementById('settingsCard'); c.open = true; c.scrollIntoView({ block: 'start' }); }
   };
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) close(); });
@@ -2607,11 +2622,17 @@ window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 document.getElementById('btnCompare').onclick = scanAndCompare;
 document.getElementById('btnCompare2').onclick = scanAndCompare;
-document.getElementById('btnReport').onclick = () => {
+// Отчёт для чата — в блоке «Журнал» (и из меню ☰); при открытии из меню блок показывается, даже если скрыт в «Виде страницы»
+function showReport(scroll) {
+  const card = document.getElementById('logCard');
+  card.hidden = false; card.open = true;
   document.getElementById('reportBox').hidden = false;
   document.getElementById('reportText').value = buildReport();
   document.getElementById('copyState').textContent = '';
-};
+  if (scroll) card.scrollIntoView({ block: 'start' });
+}
+document.getElementById('btnReport').onclick = () => showReport(false);
+document.getElementById('btnReportClose').onclick = () => { document.getElementById('reportBox').hidden = true; };
 document.getElementById('btnCopy').onclick = copyReport;
 document.getElementById('verLabel').textContent = `этап 1 · ${APP_VERSION}`;
 initSettingsUI();

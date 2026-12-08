@@ -51,7 +51,7 @@ const B = [
   check((await p.textContent('.chip.new')).startsWith('Только в B') && (await p.textContent('.chip.del')).startsWith('Только в A'), 'плашки: «Только в B», «Только в A»');
   await p.click('.chip.del'); await p.waitForTimeout(100);
   check(await p.locator('#vcontent .vr.t').count() === 6, 'плашка «Только в A» скрывает остальные файлы проекта');
-  await p.click('#btnReport'); const rep = await p.inputValue('#reportText');
+  await p.evaluate(() => showReport(false)); const rep = await p.inputValue('#reportText');
   check(rep.includes('Сопоставление: по файлам') && rep.includes('Неоднозначно (1)') && rep.includes('↔ A: 03 Двері/'), 'отчёт для чата: режим, неоднозначные, пути A');
   await p.reload(); await p.waitForTimeout(300); await load(p);
   check(await p.locator('#vcontent .vr.t').count() === 6 && await p.$eval('.chip.del', e => e.classList.contains('off')), 'скрытая плашка «Только в A» запоминается');

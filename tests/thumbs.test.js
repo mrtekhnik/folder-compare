@@ -51,7 +51,8 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
   await setup(p); await compare(p);
   console.log('ПК: по умолчанию миниатюр нет');
   check(!(await p.isChecked('#thumbs')) && await p.locator('#vcontent .thb').count() === 0, 'галочка «Миниатюры» выключена, картинок в строках нет');
-  check(await p.$eval('#vcontent .vr.t', e => Math.round(e.getBoundingClientRect().height)) === 28, 'строки обычной высоты (28 px)');
+  await p.waitForTimeout(300); const rh = await p.$eval('#vcontent .vr.t', e => Math.round(e.getBoundingClientRect().height) + ' ' + document.getElementById('vtable').className); console.log('       ', rh);
+  check(rh.startsWith('28 '), 'строки обычной высоты (28 px)');
 
   console.log('Миниатюры включены');
   const t0 = Date.now();
@@ -100,7 +101,7 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
       console.log('       ', nm, 'dpr', r.dpr, 'картинка', r.nw + 'x' + r.nh, 'на экране', r.w + 'x' + r.h, r.type);
       check(r.type === 'image/png' && r.nw >= r.w * r.dpr * 0.97 && r.nw <= r.w * r.dpr * 1.1 + 2, `${nm} крупно (экран ×${dpr}): точек картинки = точкам экрана, PNG — резко`);
       await pg.click('#pvA .img img'); await pg.waitForTimeout(200);
-      await pg.waitForFunction(() => document.querySelectorAll('#pvDlg .img.zoom').length === 2 && !document.querySelector('#pvDlg .img.busy'), null, { timeout: 20000 }).catch(() => {});
+      await pg.waitForFunction(() => document.querySelectorAll('#pvDlg .img.zoom').length === 2 && !document.querySelector('#pvDlg .img.busy') && !PV.placing, null, { timeout: 20000 }).catch(() => {});
       const z = await pg.evaluate(() => { const a = document.querySelector('#pvA .img'), b2 = document.querySelector('#pvB .img'), im = a.querySelector('img');
         a.scrollLeft = (a.scrollWidth - a.clientWidth) * 0.7; return new Promise(res => setTimeout(() => res({ nw: im.naturalWidth, shown: Math.round(im.getBoundingClientRect().width), dpr: devicePixelRatio, fa: a.scrollLeft / (a.scrollWidth - a.clientWidth), fb: b2.scrollLeft / (b2.scrollWidth - b2.clientWidth) }), 200)); });
       check(z.shown >= r.w * 2.8 && Math.abs(z.nw / z.dpr - z.shown) <= 2, `${nm}: щелчок — увеличение ×3, перерисовано резко (${z.nw} точек на ${z.shown} px)`);
