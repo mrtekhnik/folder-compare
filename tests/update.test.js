@@ -64,7 +64,7 @@ async function foreignOk(p) {
     check(v0.includes(CUR), 'установлена версия ' + CUR + ': ' + v0);
     check(await p.isHidden('#updateBanner'), 'панели «Обновить» нет, пока новой версии нет');
     await p.click('#menuBtn');
-    check((await p.textContent('#menuFoot')) === `Версия ${CUR} от ${CUR_DATE}`, 'внизу меню: ' + await p.textContent('#menuFoot'));
+    check((await p.textContent('#menuFoot')) === `Версия ${CUR} от ${CUR_DATE}© 2026 Сергей Добычин. Все права защищены.`, 'внизу меню: версия, ниже — авторство: ' + await p.textContent('#menuFoot'));
     await p.click('#menu [data-m="up"]'); await p.waitForTimeout(2000);
     check((await p.textContent('#toast')).includes(`Установлена последняя версия (${CUR})`), '«Проверить обновления» без новой версии: ' + await p.textContent('#toast'));
 
@@ -81,7 +81,7 @@ async function foreignOk(p) {
     check((await ver(p)).endsWith(N1), 'после «Обновить» загружена новая версия: ' + await ver(p));
     check(await p.isHidden('#updateBanner'), 'панели «Обновить» больше нет');
     check((await p.textContent('#whatsNew')).includes(`${CUR} → ${N1}`), `показано «Приложение обновлено: ${CUR} → ${N1}»`);
-    await p.click('#menuBtn'); check((await p.textContent('#menuFoot')) === `Версия ${N1} от 16.11.2026`, 'в меню новая версия и дата'); await p.keyboard.press('Escape');
+    await p.click('#menuBtn'); check((await p.textContent('#menuFoot')).startsWith(`Версия ${N1} от 16.11.2026`), 'в меню новая версия и дата'); await p.keyboard.press('Escape');
     let k = await keys(p);
     check(await foreignOk(p), 'чужие кэши razmery-1.0, shablony-2.3, apps-1 на месте, содержимое цело');
     check(JSON.stringify(k.filter(x => x.startsWith('sravnenie-'))) === JSON.stringify(['sravnenie-' + N1]), 'свой кэш только новый: ' + k.filter(x => x.startsWith('sravnenie-')));
