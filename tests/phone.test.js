@@ -16,10 +16,10 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
     check((await p.textContent('header h1')) === 'Сравнение папок и файлов', 'название приложения в шапке полностью');
     const noHScroll = async () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check(await noHScroll(), 'нет горизонтальной прокрутки страницы');
-    const btns = await p.$$eval('#side-A .btns button, #side-B .btns button', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; }));
-    const cols = new Set(btns.map(([l]) => Math.round(l)));
-    check(cols.size === 2, 'кнопки сторон A и B — сеткой в два столбца');
-    check(btns.every(([l, r]) => l >= 0 && r <= vp.width), 'кнопки сторон A и B в пределах экрана');
+    const btns = await p.$$eval('#side-A .ph > .dd > button, #side-A .ph > button, #side-B .ph > .dd > button, #side-B .ph > button', els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
+    const panes = await p.$$eval('#side-A, #side-B', els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+    check(panes[1] > panes[0], 'деревья A и B — друг под другом');
+    check(btns.length === 6 && btns.every(([l, r]) => l >= 0 && r <= vp.width), 'кнопки «Недавние», «⋯», ✕ у A и B — в пределах экрана');
     await p.click('#menuBtn'); const mr = await p.$eval('#menu', e => e.getBoundingClientRect());
     check(mr.left >= 0 && mr.right <= vp.width, 'меню открывается в пределах экрана'); await p.click('#menuBtn');
     await p.setInputFiles('#side-A [data-f="dirinput"]', '/home/claude/work/A/Proj'); await p.setInputFiles('#side-B [data-f="dirinput"]', '/home/claude/work/B/Proj'); await p.waitForTimeout(400);

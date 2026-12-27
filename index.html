@@ -67,12 +67,40 @@ header .menu-btn{margin-left:auto;background:transparent;color:#fff;border-color
 .ddlist .muted{font-size:12px;white-space:nowrap}
 .where{font-size:12.5px;margin:2px 0 4px}
 .where.in{color:#1e3a8a}
-.trees{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
-.tcol{border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-width:0}
+.trees{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.fhead h2{margin:0}
+#foldersCard .actrow{margin-top:12px}
+.pane{border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0;background:#fff}
+.pane.drop{outline:2px dashed var(--accent);outline-offset:-2px}
+.pane .ph{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 10px;background:#f8f9fb;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+.pane .pl{width:16px;flex:none}
+.pane .pn{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane .pn.none{font-weight:400;color:var(--muted)}
+.pane .tagin{font-size:12px;color:#1e40af;background:#dbeafe;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.pane .tagin:empty{display:none}
+.pane .ph .dd .ddlist{left:auto;right:0}
+.ddlist.more{min-width:240px}
+.ddlist.more button{justify-content:flex-start}
+.ddlist.more button:disabled{color:#9ca3af;background:#fff}
+.ddlist.more hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.pane .pf{padding:5px 10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);background:#fbfbfc;border-radius:0 0 8px 8px;min-height:28px}
+.pane .pf:not(:has([data-f="stats"] *)):has([data-f="prog"][hidden]){display:none}
+.pane [data-f="prog"]{display:flex;align-items:center;gap:8px}
+.pane [data-f="prog"] .bar{flex:1}
+.pane [data-f="msg"]:not(:empty){padding:6px 8px 0}
+.exclbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#eff6ff;border-bottom:1px solid #bfdbfe;font-size:13px;color:#1e3a8a}
+.exclbar span{flex:1}
+.tn.off .tname{color:#98a2b3}
+.tn .tx{font-size:11.5px;color:#98a2b3;margin-left:4px}
+.tn input[type=checkbox]{margin:0 2px 0 0}
+button.info{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:1.5px solid #98a2b3;border-radius:50%;font:italic 700 11px/1 Georgia,serif;color:#667085;background:#fff;cursor:pointer;flex:none;vertical-align:middle}
+button.info:hover{border-color:var(--accent);color:var(--accent)}
+#tipPop{position:absolute;z-index:70;max-width:360px;background:#1f2937;color:#fff;font-size:13px;line-height:1.45;padding:8px 11px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.tcol{display:flex;flex-direction:column;min-width:0}
 .thead{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:#f9fafb;font-size:13px}
 .thead .tsrc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thead a{white-space:nowrap}
-.tbody{height:300px;overflow:auto;padding:4px 0;font-size:13px}
+.tbody{height:250px;overflow:auto;padding:4px 0;font-size:13px}
 .tn{display:flex;align-items:center;gap:4px;padding:3px 8px;white-space:nowrap}
 .tn:hover{background:#f3f4f6}
 .tn .tg{width:16px;flex:none;text-align:center;color:var(--muted);cursor:pointer;user-select:none}
@@ -250,11 +278,8 @@ table.diag td.num{text-align:right}
   #menu{right:10px;min-width:220px}
   main{padding:10px}
   .card{padding:12px;margin-bottom:10px}
-  .sides{gap:10px}
   .card .row{gap:6px}
-  [id^="side-"] .btns{display:grid;grid-template-columns:1fr 1fr}
-  [id^="side-"] .btns button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  [id^="side-"] .btns .dd{display:block}
+  #tipPop{max-width:calc(100vw - 24px)}
   .actrow{grid-template-columns:1fr;justify-items:stretch}
   .actrow #btnCompare,.actrow #btnClear,.actrow #compareHint{grid-column:1;grid-row:auto;min-width:0;justify-self:stretch}
   .actrow #compareHint{text-align:center}
@@ -300,7 +325,7 @@ table.diag td.num{text-align:right}
   .hint{font-size:12.5px}
   .dragtxt{display:none}
   .trees{grid-template-columns:1fr;gap:10px}
-  .tbody{height:240px}
+  .tbody{height:220px}
   .tn{padding:6px 8px}
   .vr.t .fold{display:none}
   .vtable.thumbs .vr.t{height:104px;line-height:normal}
@@ -325,7 +350,7 @@ table.diag td.num{text-align:right}
 <body>
 <header>
   <h1>Сравнение папок и файлов</h1>
-  <span class="ver" id="verLabel">этап 1</span>
+  <span class="ver" id="verLabel"></span>
   <button class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" title="Меню">☰<span class="ml"> Меню</span></button>
   <div id="menu" hidden>
     <button data-m="set">Настройки</button>
@@ -340,6 +365,7 @@ table.diag td.num{text-align:right}
   <div class="list"></div>
   <div class="foot"><button data-t="cancel">Отмена</button><button class="primary" data-t="pick" disabled>Выбрать</button></div>
 </div></div>
+<div id="tipPop" hidden></div>
 <div id="pvDlg" hidden><div class="box">
   <div class="ph"><b id="pvTitle"></b><button class="small" id="pvPrev" title="Предыдущий файл (←)">◀</button><button class="small" id="pvNext" title="Следующий файл (→)">▶</button><button class="small" id="pvClose">Закрыть</button></div>
   <div class="pb2"><div class="pc" id="pvA"><div class="cap"></div><div class="img"></div></div><div class="pc" id="pvB"><div class="cap"></div><div class="img"></div></div></div>
@@ -349,13 +375,14 @@ table.diag td.num{text-align:right}
   <div id="whatsNew" hidden></div>
   <div id="globalMsg"></div>
 
-  <div class="sides" id="sides"></div>
-
-  <div class="card" id="actionsCard">
+  <div class="card" id="foldersCard">
+    <div class="row fhead"><h2>Папки</h2><button class="info" type="button" data-tip="Базовую папку (например, папку с проектами) выбираете один раз — дальше папки A и B выбираются щелчком в деревьях. Папку можно перетащить из Проводника на дерево. Другие способы выбора и исключение подпапок — в меню «⋯» над деревом.">i</button>
+      <span style="flex:1"></span><span class="muted">База:</span><b class="path" id="baseName">не выбрана</b><button class="small" id="btnBase">Выбрать…</button></div>
+    <div class="trees" id="sides"></div>
     <div class="actrow">
       <span class="muted" id="compareHint"></span>
       <button id="btnCompare" class="primary">Сканировать и сравнить</button>
-      <button id="btnClear" disabled title="Закрыть обе папки и убрать результат. Настройки, базовая папка, недавние и миниатюры остаются; файлы не трогаются">Закрыть все</button>
+      <button id="btnClear" disabled title="Закрыть обе папки и убрать результат (настройки и файлы не трогаются)">Закрыть все</button>
     </div>
   </div>
 
@@ -363,29 +390,28 @@ table.diag td.num{text-align:right}
     <summary>Настройки сравнения</summary>
     <div class="set-grid">
       <div>
-        <h3>Критерии</h3>
+        <h3>Критерии <button class="info" type="button" data-tip="«По файлам» — сначала тот же путь, иначе тот же файл в любой папке: подходит и для «проект ↔ бэкап», и для «пакет извещения ↔ проект». Даты, отличающиеся не больше допуска, считаются одинаковыми.">i</button></h3>
         <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px">
           <span>Сопоставлять файлы:</span>
-          <label><input type="radio" name="cMatch" value="files"> по файлам — сначала тот же путь, иначе тот же файл в любой папке</label>
-          <label><input type="radio" name="cMatch" value="path"> строго по пути — структура папок должна совпадать</label>
+          <label><input type="radio" name="cMatch" value="files"> по файлам</label>
+          <label><input type="radio" name="cMatch" value="path"> строго по пути</label>
         </div>
-        <div class="hint">«По файлам» подходит и для «проект ↔ бэкап», и для «пакет извещения ↔ проект».</div>
         <div class="row"><label><input type="checkbox" id="cSize"> Размер</label></div>
         <div class="row"><label><input type="checkbox" id="cDate"> Дата изменения, допуск</label>
           <input type="number" id="cTol" min="0" max="86400" step="1" style="width:80px"> <span class="muted">с</span></div>
-        <div class="hint">Даты, отличающиеся не больше допуска, считаются одинаковыми.</div>
+        <h3 style="margin-top:14px">Автосравнение <button class="info" type="button" data-tip="«При выборе папки» — сразу сканировать и сравнить, когда выбраны обе папки (сканируется только изменившаяся). «При возврате в окно» — перечитать папки, когда вы вернулись в приложение из другой программы (например, после сохранения в SolidWorks). Для больших папок на сервере может быть медленно.">i</button></h3>
+        <div class="row"><label><input type="checkbox" id="cAutoPick"> При выборе папки</label></div>
+        <div class="row"><label><input type="checkbox" id="cAutoBack"> При возврате в окно</label></div>
         <h3 style="margin-top:14px">Обход</h3>
         <div class="row">
           <label>Потоков чтения <select id="setConc"><option>1</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
           <label>Режим <select id="setMode"><option value="auto">фоновый (Web Worker)</option><option value="main">основной поток</option></select></label>
         </div>
-        <h3 style="margin-top:14px">Миниатюры</h3>
-        <div class="hint">Хранятся в браузере (IndexedDB) и повторно не строятся. Сами файлы не изменяются.</div>
+        <h3 style="margin-top:14px">Миниатюры <button class="info" type="button" data-tip="Хранятся в браузере (IndexedDB) и повторно не строятся. Сами файлы не изменяются.">i</button></h3>
         <div class="row"><span class="muted" id="thInfo">—</span><button class="small" id="thClear">Очистить миниатюры</button></div>
       </div>
       <div>
-        <h3>Исключения</h3>
-        <div class="hint">Маска проверяется по имени каждой папки и каждого файла в пути. * — любые символы, ? — один символ. Регистр не важен.</div>
+        <h3>Исключения <button class="info" type="button" data-tip="Маска проверяется по имени каждой папки и каждого файла в пути: * — любые символы, ? — один символ, регистр не важен. Конкретные подпапки исключаются в «Папках»: «⋯ → Исключить подпапки…».">i</button></h3>
         <div class="excl-list" id="exclList"></div>
         <div class="row">
           <input type="text" id="exclNew" placeholder="новая маска, например *.tmp" style="flex:1">
@@ -394,30 +420,16 @@ table.diag td.num{text-align:right}
         <div class="row"><button id="exclReset" class="small">Восстановить стандартные</button></div>
       </div>
       <div>
-        <h3>Вид страницы</h3>
-        <div class="hint">Какие блоки показывать и в каком порядке. «Настройки» открываются и из меню ☰.</div>
+        <h3>Вид страницы <button class="info" type="button" data-tip="Какие блоки показывать и в каком порядке. «Настройки» открываются и из меню ☰.">i</button></h3>
         <div class="excl-list" id="layoutList"></div>
         <div class="row"><button id="layoutReset" class="small">Порядок по умолчанию</button></div>
-        <h3 style="margin-top:14px">Прокрутка таблицы</h3>
-        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей — таблица целиком, шапка и панель прилипают к верху (по умолчанию)</label></div>
-        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя — таблица на высоту окна со своей прокруткой</label></div>
+        <h3 style="margin-top:14px">Прокрутка таблицы <button class="info" type="button" data-tip="«Вместе со страницей» — таблица целиком, панель и шапка прилипают к верху. «Своя» — таблица на высоту окна со своей прокруткой.">i</button></h3>
+        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей</label></div>
+        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя</label></div>
       </div>
     </div>
   </details>
 
-  <details class="card" id="treesCard" open>
-    <summary>Дерево папок</summary>
-    <div class="row">
-      <span class="muted">Базовая папка:</span><span class="path" id="baseName">не выбрана</span>
-      <button class="small" id="btnBase">Выбрать базовую папку…</button>
-      <span class="hint" style="margin:0;flex:1">выбирается один раз — дальше папки A и B выбираются в деревьях щелчком</span>
-      <button class="primary" id="btnCompare2">Сканировать и сравнить</button>
-    </div>
-    <div class="trees">
-      <div class="tcol" id="tree-A"><div class="thead"><b>A</b><span class="tsrc muted"></span><a href="#" data-t="own">своя базовая…</a><a href="#" data-t="shared" hidden>общая</a><button class="small" data-t="ref" title="Перечитать открытые папки">⟳</button></div><div class="tbody"></div></div>
-      <div class="tcol" id="tree-B"><div class="thead"><b>B</b><span class="tsrc muted"></span><a href="#" data-t="own">своя базовая…</a><a href="#" data-t="shared" hidden>общая</a><button class="small" data-t="ref" title="Перечитать открытые папки">⟳</button></div><div class="tbody"></div></div>
-    </div>
-  </details>
 
   <div class="card" id="resultsCard">
     <h2>Результат сравнения</h2>
@@ -483,6 +495,9 @@ let LAYER_POP = false;                     // идёт обработка popsta
 function layerTop() { return LAYERS[LAYERS.length - 1]; }
 function layerOpen(name, close, drop) {
   if (LAYER_POP) return;                   // страховка: никогда не добавлять запись во время «Назад»
+  if (LAYER_TO !== null) {                 // «Назад» ещё не завершился: открыть после него (иначе он снял бы новую запись)
+    LAYER_DEFER = () => layerOpen(name, close, drop); return;
+  }
   const top = layerTop();
   if (top && top.drop && (drop || name !== top.name)) {
     // выпадающее меню/список сменяется другим уровнем в том же месте истории — без лишней записи
@@ -495,16 +510,30 @@ function layerOpen(name, close, drop) {
   history.pushState({ fcL: LAYERS.length }, '');
 }
 const layerIs = name => LAYERS.some(l => l.name === name);
-function layerBack() { if (LAYERS.length) history.back(); }
+// Шаг назад уже запрошен, но popstate ещё не пришёл: повторный запрос на ту же глубину не отправляется
+// (иначе два «Назад» подряд вышли бы из приложения)
+let LAYER_TO = null, LAYER_DEFER = null;
+function layerGo(depth) {
+  if (depth < 0 || depth >= LAYERS.length) return;
+  if (LAYER_TO !== null && LAYER_TO <= depth) return;
+  const n = (LAYER_TO !== null ? LAYER_TO : LAYERS.length) - depth;
+  LAYER_TO = depth;
+  history.go(-n);
+}
+function layerBack() { if (LAYERS.length) layerGo((LAYER_TO !== null ? LAYER_TO : LAYERS.length) - 1); }
 function layerClose(name) {                // закрыть уровень name и все уровни над ним
   const i = LAYERS.findIndex(l => l.name === name);
-  if (i >= 0) history.go(-(LAYERS.length - i));
+  if (i >= 0) layerGo(i);
 }
 window.addEventListener('popstate', e => {
   const d = (e.state && e.state.fcL) || 0;
+  if (LAYER_TO !== null && d <= LAYER_TO) LAYER_TO = null;
   LAYER_POP = true;
   try { while (LAYERS.length > d) { const l = LAYERS.pop(); try { l.close(); } catch (er) { console.error(er); } } }
-  finally { setTimeout(() => { LAYER_POP = false; }, 0); }
+  finally {
+    setTimeout(() => { LAYER_POP = false; }, 0);
+    if (LAYER_DEFER && LAYER_TO === null) { const f = LAYER_DEFER; LAYER_DEFER = null; setTimeout(f, 200); }
+  }
 });
 // Esc: если открыт уровень — шаг назад; на основном экране Esc не перехватывается
 document.addEventListener('keydown', e => {
@@ -513,12 +542,29 @@ document.addEventListener('keydown', e => {
 });
 // прокруткой управляет приложение: при «Назад» браузер не возвращает страницу туда, где открывалось окно
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+// ⓘ — короткая подсказка: щелчок показывает, «Назад»/Esc/щелчок мимо закрывают
+function initTips() {
+  const pop = document.getElementById('tipPop');
+  const hide = () => { pop.hidden = true; pop.dataset.for = ''; };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button.info[data-tip]');
+    if (!b) { if (!pop.hidden && !e.target.closest('#tipPop') && layerIs('tip')) layerClose('tip'); return; }
+    e.stopPropagation();
+    if (!pop.hidden && pop.dataset.for === b.dataset.tip) { layerClose('tip'); return; }
+    pop.textContent = b.dataset.tip; pop.dataset.for = b.dataset.tip; pop.hidden = false;
+    const r = b.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 24);
+    pop.style.left = Math.max(12, Math.min(window.scrollX + r.left - 10, window.scrollX + window.innerWidth - w - 12)) + 'px';
+    pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
+    if (!layerIs('tip')) layerOpen('tip', hide, true);
+  }, true);
+}
 // после перезагрузки страницы на записи уровня — сделать её основной
 if (history.state && history.state.fcL) history.replaceState(null, '');
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.7', APP_DATE = '26.12.2026';
+const APP_VERSION = '3.8', APP_DATE = '28.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.8': ['Один блок «Папки»: деревья A и B, над каждым — папка, «Недавние», «⋯» и ✕; редкие способы выбора — в «⋯»', '«⋯ → Исключить подпапки…»: галочками — какие подпапки не сравнивать; выбор запоминается', 'Настройки → «Автосравнение»: при выборе папки и при возврате в окно', 'Пояснения — за значком ⓘ'],
   '3.7': ['«Назад» на телефоне и Esc на компьютере закрывают меню, списки, окна, просмотр и «Во весь экран» по одному шагу, а не выходят из приложения', 'В окне «Выбрать внутри A…» «Назад» и «‹» — на папку вверх'],
   '3.6': ['«Сканировать и сравнить» — по центру и шире, «Закрыть все» (бывшее «Очистить всё») — справа', '«Отчёт для чата» перенесён в блок «Журнал» и в меню ☰; у отчёта есть кнопка «Закрыть»'],
   '3.5': ['Группы «A и B»: группа — пара папок, слева папка в A, справа папка в B', 'Во весь экран — сверху только панель и шапка таблицы, как в обычном виде'],
@@ -770,6 +816,8 @@ function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringif
    ===================================================================== */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = x => Number(x).toLocaleString('ru-RU');
+// склонение: 1 файл, 2 файла, 5 файлов
+function plur(n, one, few, many) { n = Math.abs(n) % 100; const d = n % 10; return n > 10 && n < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many; }
 const pad = (x, n = 2) => String(x).padStart(n, '0');
 function fmtTime(ms) {
   if (ms < 1000) return Math.round(ms) + ' мс';
@@ -955,23 +1003,25 @@ const launchMode = () => (window.matchMedia('(display-mode: standalone)').matche
   ? 'установленное приложение' : 'вкладка браузера';
 
 function sideHTML(id) {
-  return `<div class="card" id="side-${id}">
-    <div class="side-head"><h2>${SIDE_TITLES[id]} <span class="muted" style="font-weight:400">— ${SIDE_SUB[id]}</span></h2>
-      <button class="small" data-act="close" title="Закрыть эту папку" disabled>✕ Закрыть</button></div>
-    <div class="row btns">
-      <button data-act="pick">Выбрать папку…</button>
-      <span class="dd"><button data-act="recent" disabled>Недавние ▾</button><div class="ddlist" data-f="recent" hidden></div></span>
-      ${id === 'B' ? '<button data-act="inA" disabled title="Выбрать подпапку папки A — без окна выбора Chrome">Выбрать внутри A…</button>' : ''}
-      <button data-act="scan" class="primary" disabled>Сканировать</button>
-      <button data-act="cancel" disabled>Отмена</button>
-    </div>
-    <div class="hint"><span class="dragtxt">Или перетащите папку сюда из Проводника · </span><a href="#" data-act="pick2">через окно Windows</a> (полный список, без запоминания)</div>
+  return `<div class="pane" id="side-${id}">
+    <div class="ph"><b class="pl">${id}</b><span class="pn none" data-f="name">не выбрана</span><span class="tagin" data-f="where"></span>
+      <span class="dd"><button class="small" data-act="recent" disabled>Недавние ▾</button><div class="ddlist" data-f="recent" hidden></div></span>
+      <span class="dd"><button class="small" data-act="more" title="Ещё">⋯</button><div class="ddlist more" data-f="more" hidden>
+        <button data-act="pick">Выбрать папку…</button>
+        <button data-act="pick2">Через окно Windows…</button>
+        ${id === 'B' ? '<button data-act="inA" data-keep disabled>Выбрать внутри A…</button>' : ''}
+        <button data-t="own">Своя база для ${id}…</button><button data-t="shared" hidden>Общая база</button>
+        <hr><button data-act="excl" data-keep disabled>Исключить подпапки…</button><hr>
+        <button data-t="ref">Обновить дерево</button>
+        <button data-act="scan" disabled>Перечитать папку</button>
+        <button data-act="csv" disabled>Список файлов в CSV</button>
+      </div></span>
+      <button class="small" data-act="close" title="Закрыть папку" disabled>✕</button></div>
+    <div class="exclbar" data-f="exclbar" hidden><span>Снимите галочки у папок, которые не сравнивать</span><button class="small" data-act="exclAll">Все</button><button class="small primary" data-act="exclDone">Готово</button></div>
+    <div class="tcol" id="tree-${id}"><span class="tsrc" hidden></span><div class="tbody"></div></div>
     <input type="file" data-f="dirinput" webkitdirectory multiple hidden>
-    <div class="row"><span class="muted">Папка:</span><span class="path" data-f="name">не выбрана</span></div>
-    <div class="where" data-f="where"></div>
     <div data-f="msg"></div>
-    <div data-f="prog" hidden><div class="bar"><div></div></div><div class="muted path" data-f="progtext"></div></div>
-    <div data-f="stats"></div>
+    <div class="pf"><div data-f="prog" hidden><div class="bar"><div></div></div><span class="muted path" data-f="progtext"></span><button class="small" data-act="cancel" disabled>Отмена</button></div><div data-f="stats"></div></div>
   </div>`;
 }
 document.getElementById('sides').innerHTML = sideHTML('A') + sideHTML('B');
@@ -996,6 +1046,9 @@ function clearMsg(s) { s.q('msg').innerHTML = ''; }
 
 function refreshButtons() {
   for (const s of sides) {
+    const nm = s.q('name'); nm.classList.toggle('none', !(s.handle || s.result)); nm.title = nm.textContent;
+    s.btn('csv').disabled = !s.result;
+    s.btn('excl').disabled = !!s.job || !exclNode(s);
     s.btn('pick').disabled = !!s.job;
     s.btn('recent').disabled = !!s.job || !s.recent.length;
     s.btn('scan').disabled = !!s.job || !s.handle;
@@ -1007,7 +1060,6 @@ function refreshButtons() {
   const busy = sides.some(s => s.job);
   const ready = sides.every(s => s.handle || s.result);
   document.getElementById('btnCompare').disabled = busy || !ready;
-  document.getElementById('btnCompare2').disabled = busy || !ready;
   document.getElementById('compareHint').textContent = ready ? '' : 'Выберите папки слева и справа.';
 }
 
@@ -1090,7 +1142,9 @@ function renderWhere() {
     else if (s.handle && o.handle) t = s === S.B ? 'Отдельная папка (не внутри A)' : '';
     else if (s === S.B && S.B.inContent) { t = `Лежит внутри A: ${S.B.inContent.join('/')}` + ' — исключена из A (определено по содержимому)'; cls += ' in'; }
     else if (s === S.B && s.result && o.result) t = 'Отдельная папка (не внутри A)';
-    el.textContent = t; el.className = cls;
+    // в шапке — короткая метка, полный текст — во всплывающей подсказке
+    el.title = t; el.className = 'tagin';
+    el.textContent = cls.includes('in') ? `внутри ${o.id}` : (s.inOther && !s.inOther.length) ? `та же, что ${o.id}` : '';
   }
 }
 
@@ -1119,7 +1173,7 @@ function toggleRecent(s, show) {
     e.stopPropagation(); layerClose('recent-' + s.id);
     const r = s.recent[+b.dataset.i]; if (!r) return;
     clearMsg(s);
-    if (await permOrMsg(s, r.h)) { setHandle(s, r.h); log(`${s.id}: открыта недавняя папка «${r.name}»`); }
+    if (await permOrMsg(s, r.h)) { setHandle(s, r.h); log(`${s.id}: открыта недавняя папка «${r.name}»`); autoAfterPick(); }
   });
 }
 
@@ -1170,7 +1224,7 @@ function pickFromTree() {
   if (tree.stack.length < 2) return;
   const picked = tree.stack.slice(1).map(x => x.name).join('/');
   closeTree();
-  setHandle(S.B, cur.h);
+  setHandle(S.B, cur.h); autoAfterPick();
   log(`B: выбрана внутри A — ${picked}`);
 }
 
@@ -1235,12 +1289,15 @@ function drawTree(id) {
   if (!col) return;
   const body = col.querySelector('.tbody');
   const own = TR.own[id];
+  const side = document.getElementById('side-' + id);
   col.querySelector('.tsrc').textContent = own ? `своя: ${own.name}` : (TR.shared ? `общая: ${TR.shared.name}` : '');
-  col.querySelector('[data-t="shared"]').hidden = !own;
+  side.querySelector('[data-t="shared"]').hidden = !own;
+  side.querySelector('[data-t="own"]').textContent = own ? `Своя база для ${id}: ${own.name}…` : `Своя база для ${id}…`;
   document.getElementById('baseName').textContent = TR.shared ? TR.shared.name : 'не выбрана';
+  document.getElementById('btnBase').textContent = TR.shared ? 'Сменить…' : 'Выбрать…';
   if (!SUPPORTED) { body.innerHTML = '<div class="tmsg">Дерево папок доступно в Chrome или Edge на ПК.</div>'; return; }
   const t = TR.st[id];
-  if (!t) { body.innerHTML = '<div class="tmsg">Выберите базовую папку — например, папку с проектами. Это делается один раз.</div>'; return; }
+  if (!t) { body.innerHTML = '<div class="tmsg">Сначала выберите базу — «Выбрать…» вверху справа.</div>'; return; }
   if (!t.ok) {
     body.innerHTML = `<div class="tmsg">Нужно разрешение Chrome на папку «${esc(t.base.name)}».<br><button class="small primary" data-t="perm" style="margin-top:8px">Разрешить доступ</button></div>`;
     body.querySelector('[data-t="perm"]').onclick = async () => {
@@ -1251,13 +1308,21 @@ function drawTree(id) {
     return;
   }
   const sel = S[id].treePath != null && S[id].treeBase === t.base ? S[id].treePath : null;
+  // исключённые подпапки выбранной папки: серым; в режиме исключения — с галочками
+  const exMode = !!EXCL_MODE[id] && sel != null;
+  const exSet = new Set(sel != null ? subExclList(S[id]).map(x => x.toLowerCase()) : []);
+  const relOf = path => sel == null ? null : sel === '' ? path : path.startsWith(sel + '/') ? path.slice(sel.length + 1) : null;
+  const exState = rel => { if (rel == null) return 0; const parts = rel.toLowerCase().split('/'); for (let k = 1; k <= parts.length; k++) if (exSet.has(parts.slice(0, k).join('/'))) return k === parts.length ? 1 : 2; return 0; };
   let html = '';
   const walk = path => {
     const n = t.nodes.get(path); if (!n) return;
     const open = t.open.has(path);
     const tg = n.kids === null ? '▸' : n.kids.length ? (open ? '▾' : '▸') : '';
-    html += `<div class="tn${sel === path ? ' sel' : ''}" data-p="${esc(path)}" style="padding-left:${8 + n.depth * 16}px">` +
-      `<span class="tg">${tg}</span><span class="tname" title="Выбрать как ${id}">📁 ${esc(n.name)}</span>` +
+    const rel = relOf(path), ex = exState(rel);
+    const cb = exMode && rel != null ? `<input type="checkbox" data-x="${esc(rel)}"${ex ? '' : ' checked'}${ex === 2 ? ' disabled' : ''}>` : '';
+    html += `<div class="tn${sel === path ? ' sel' : ''}${ex ? ' off' : ''}" data-p="${esc(path)}" style="padding-left:${8 + n.depth * 16}px">` +
+      `<span class="tg">${tg}</span>${cb}<span class="tname" title="${exMode && rel != null ? 'Галочка — сравнивать' : 'Выбрать как ' + id}">📁 ${esc(n.name)}</span>` +
+      (ex === 1 && !exMode ? '<span class="tx">— не сравнивается</span>' : '') +
       (n.err ? ` <span class="terr">${esc(n.err)}</span>` : '') + '</div>';
     if (open && n.kids) for (const k of n.kids) walk(k);
   };
@@ -1273,6 +1338,8 @@ function selectFromTree(id, path) {
   TREE_PICK = null;
   settings.treeSel[id] = path; saveSettings();
   log(`${id}: выбрана в дереве — ${t.base.name}${path ? '/' + path : ''}`);
+  if (EXCL_MODE[id]) layerClose('excl-' + id);
+  autoAfterPick();
 }
 async function chooseBase(id) {   // id: null — общая базовая, 'A'/'B' — своя для дерева
   if (!SUPPORTED) return;
@@ -1291,27 +1358,75 @@ async function chooseBase(id) {   // id: null — общая базовая, 'A'
 function initTrees() {
   document.getElementById('btnBase').onclick = () => chooseBase(null);
   for (const id of ['A', 'B']) {
-    const col = document.getElementById('tree-' + id);
-    col.querySelector('[data-t="own"]').onclick = e => { e.preventDefault(); chooseBase(id); };
-    col.querySelector('[data-t="shared"]').onclick = async e => {
+    const col = document.getElementById('tree-' + id), side = document.getElementById('side-' + id);
+    side.querySelector('[data-t="own"]').onclick = e => { e.preventDefault(); chooseBase(id); };
+    side.querySelector('[data-t="shared"]').onclick = async e => {
       e.preventDefault(); TR.own[id] = null; try { await IDB.put('tree-base-' + id, null); } catch (er) {}
       resetTree(id); settings.treeSel[id] = null; saveSettings();
       if (TR.st[id]) { await treePerm(id, false); } fillTree(id);
     };
-    col.querySelector('[data-t="ref"]').onclick = () => {
+    side.querySelector('[data-t="ref"]').onclick = () => {
       const t = TR.st[id]; if (!t) return;
       for (const p of t.open) { const n = t.nodes.get(p); if (n) n.kids = null; }
       fillTree(id); log(`Дерево ${id}: перечитано`);
     };
+    col.querySelector('.tbody').addEventListener('change', e => {
+      const cb = e.target.closest('input[data-x]'); if (!cb) return;
+      setSubExcl(S[id], cb.dataset.x, !cb.checked);
+    });
     col.querySelector('.tbody').addEventListener('click', async e => {
+      if (e.target.matches('input[data-x]')) return;
       const row = e.target.closest('.tn'); if (!row) return;
       const t = TR.st[id]; const path = row.dataset.p; const n = t.nodes.get(path);
       if (e.target.classList.contains('tg')) {
         if (t.open.has(path)) t.open.delete(path); else t.open.add(path);
         if (n.kids === null) { row.querySelector('.tg').textContent = '…'; }
         fillTree(id);
-      } else if (e.target.closest('.tname')) selectFromTree(id, path);
+      } else if (e.target.closest('.tname')) {
+        if (EXCL_MODE[id]) { const cb = row.querySelector('input[data-x]'); if (cb && !cb.disabled) { cb.checked = !cb.checked; setSubExcl(S[id], cb.dataset.x, !cb.checked); } return; }
+        selectFromTree(id, path);
+      }
     });
+  }
+}
+
+/* --- Исключение подпапок: «⋯ → Исключить подпапки…» (галочки только в этом режиме) ---
+   Ключ — выбранная папка (база/путь в дереве); значение — подпапки (относительно неё), которые не сравниваются. */
+const EXCL_MODE = { A: false, B: false };
+function exclKey(s) {
+  if (s.treePath == null || !s.treeBase) return s.handle ? s.handle.name : (s.result ? s.q('name').textContent : null);
+  return s.treeBase.name + '/' + s.treePath;
+}
+function subExclList(s) { const k = exclKey(s); return (k && settings.subExcl && settings.subExcl[k]) || []; }
+function exclNode(s) {        // режим исключения — для папки, выбранной в дереве
+  const t = TR.st[s.id];
+  return t && t.ok && s.treePath != null && s.treeBase === t.base && t.nodes.get(s.treePath) ? t : null;
+}
+function setSubExcl(s, rel, off) {
+  const k = exclKey(s); if (!k) return;
+  settings.subExcl = settings.subExcl || {};
+  let L = (settings.subExcl[k] || []).filter(x => x.toLowerCase() !== rel.toLowerCase());
+  if (off) L = L.filter(x => !x.toLowerCase().startsWith(rel.toLowerCase() + '/')).concat(rel);
+  if (L.length) settings.subExcl[k] = L.sort(collator.compare); else delete settings.subExcl[k];
+  saveSettings(); log(`${s.id}: подпапка «${rel}» — ${off ? 'не сравнивается' : 'сравнивается'}`);
+  drawTree(s.id); renderStats(s); if (S.A.result && S.B.result) recompute();
+}
+async function exclModeOn(id) {
+  const s = S[id], t = exclNode(s); if (!t) return;
+  EXCL_MODE[id] = true;
+  s.q('exclbar').hidden = false;
+  layerOpen('excl-' + id, () => { EXCL_MODE[id] = false; s.q('exclbar').hidden = true; drawTree(id); });
+  if (!t.open.has(s.treePath)) { t.open.add(s.treePath); await fillTree(id); }
+  drawTree(id);
+}
+function initExcl() {
+  for (const s of sides) {
+    s.btn('excl').onclick = () => exclModeOn(s.id);
+    s.btn('exclDone').onclick = () => layerClose('excl-' + s.id);
+    s.btn('exclAll').onclick = () => {
+      const k = exclKey(s); if (k && settings.subExcl) { delete settings.subExcl[k]; saveSettings(); }
+      log(`${s.id}: все подпапки сравниваются`); drawTree(s.id); renderStats(s); if (S.A.result && S.B.result) recompute();
+    };
   }
 }
 async function loadTrees() {
@@ -1322,7 +1437,13 @@ async function loadTrees() {
   } catch (e) {}
   for (const id of ['A', 'B']) {
     resetTree(id);
-    if (TR.st[id] && await treePerm(id, false)) { await revealTree(id, settings.treeSel[id]); fillTree(id); }
+    if (TR.st[id] && await treePerm(id, false)) {
+      await revealTree(id, settings.treeSel[id]);
+      // папка, выбранная в дереве в прошлый раз, снова становится A/B (подсветка и шапка совпадают)
+      await fillTree(id);
+      const t = TR.st[id], path = settings.treeSel[id], n = path != null && t.nodes.get(path);
+      if (n && !S[id].handle && !S[id].result) { TREE_PICK = path; S[id].treeBase = t.base; setHandle(S[id], n.h); TREE_PICK = null; log(`${id}: снова выбрана «${n.name}» из дерева`); drawTree(id); }
+    }
     else drawTree(id);
   }
 }
@@ -1350,7 +1471,7 @@ async function pick(s) {
   try {
     const h = await window.showDirectoryPicker({ id: 'cmp', mode: 'read' });
     log(`${s.id}: Chrome вернул папку «${h.name}»`);
-    setHandle(s, h);
+    setHandle(s, h); autoAfterPick();
   } catch (e) {
     if (e.name === 'AbortError') {
       log(`${s.id}: выбор прерван — ${e.message || 'без описания'}`);
@@ -1417,7 +1538,7 @@ function setupDrop(s) {
     log(`${s.id}: папка перетащена, получаю доступ`);
     hp.then(async h => {
       if (!h || h.kind !== 'directory') { showMsg(s, 'warn', 'Перетащите папку, а не файл.'); return; }
-      setHandle(s, h);
+      setHandle(s, h); autoAfterPick();
       log(`${s.id}: перетащена папка «${h.name}»`);
       refreshButtons();
       showMsg(s, 'ok', 'Папка получена. Нажмите «Сканировать и сравнить».');
@@ -1500,12 +1621,41 @@ async function scan(s, skipPerm) {
     showMsg(s, 'err', explainError(e));
     log(`${s.id}: ошибка обхода — ${e.name}: ${e.message}`);
   } finally {
-    s.job = null;
+    s.job = null; LAST_SCAN = Date.now();
     s.q('prog').hidden = true;
     renderStats(s); recompute(); refreshButtons();
   }
   return ok;
 }
+
+// Автосравнение при выборе папки: когда выбраны обе — сканируется только та, у которой нет результата
+let AUTO_T = 0;
+function autoAfterPick() {
+  if (!settings.autoPick) return;
+  clearTimeout(AUTO_T);
+  AUTO_T = setTimeout(async () => {
+    if (sides.some(s => s.job) || !sides.every(s => s.handle || s.result)) return;
+    await relPromise;
+    for (const s of sides) if (s.handle && !s.result) { if (!(await permOrMsg(s, s.handle))) return; }
+    log('Автосравнение: выбрана папка');
+    for (const s of sides) if (s.handle && !s.result) await scan(s, true);
+  }, 150);
+}
+// Автосравнение при возврате в окно: перечитать обе папки (только открытые в Chrome; окно Windows — нельзя)
+let LAST_SCAN = 0, AUTO_BACK_RUN = false;
+async function autoOnReturn() {
+  if (!settings.autoBack || AUTO_BACK_RUN || !CMP || document.hidden) return;
+  if (sides.some(s => s.job) || Date.now() - LAST_SCAN < 3000) return;
+  const list = sides.filter(s => s.handle); if (!list.length) return;
+  AUTO_BACK_RUN = true;
+  try {
+    for (const s of list) if ((await s.handle.queryPermission({ mode: 'read' })) !== 'granted') return;
+    log('Автосравнение: возврат в окно — перечитываю папки');
+    for (const s of list) await scan(s, true);
+  } catch (e) { log('Автосравнение: ' + e.message); } finally { AUTO_BACK_RUN = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoOnReturn(); });
+window.addEventListener('focus', () => autoOnReturn());
 
 async function scanAndCompare() {
   await relPromise;
@@ -1519,19 +1669,17 @@ function renderStats(s) {
   const r = s.result;
   if (!r) { s.q('stats').innerHTML = ''; return; }
   let size = 0; for (const f of r.files) size += f.s;
-  const parts = [
-    `<b>${num(r.files.length)}</b> файлов`, `${num(r.dirs)} подпапок`, fmtSize(size),
-    fmtTime(r.tTotal), r.mode
-  ];
-  if (r.skippedDirs || r.skippedFiles) parts.push(`пропущено при обходе: папок ${num(r.skippedDirs)}, файлов ${num(r.skippedFiles)}`);
+  const parts = [`<b>${num(r.files.length)}</b> ${plur(r.files.length, 'файл', 'файла', 'файлов')}`, `${num(r.dirs)} ${plur(r.dirs, 'подпапка', 'подпапки', 'подпапок')}`, fmtSize(size)];
+  if (r.skippedDirs || r.skippedFiles) parts.push(`пропущено: папок ${num(r.skippedDirs)}, файлов ${num(r.skippedFiles)}`);
   if (r.errors.length) parts.push(`<b style="color:#b91c1c">ошибок ${r.errors.length}</b>`);
-  let h = `<div class="stats">${parts.join(' · ')} · <a href="#" data-csv>список в CSV</a></div>`;
+  const ex = subExclList(s);
+  if (ex.length) parts.push(`не сравнивается: ${esc(ex.join(', '))}`);
+  let h = `<div class="stats" title="Обход: ${fmtTime(r.tTotal)}, ${r.mode}">${parts.join(' · ')}</div>`;
   if (r.errors.length) {
     h += `<details style="margin-top:6px"><summary>Ошибки (${r.errors.length})</summary><div class="stats">` +
       r.errors.slice(0, 200).map(e => `<div><span class="path">${esc(e.p)}</span> — ${esc(e.op)}: ${esc(e.e)}</div>`).join('') + '</div></details>';
   }
   s.q('stats').innerHTML = h;
-  s.q('stats').querySelector('[data-csv]').onclick = ev => { ev.preventDefault(); exportSideCsv(s); };
 }
 
 function exportSideCsv(s) {
@@ -1578,16 +1726,19 @@ function addExcl() {
 
 /* --- Вид страницы: какие блоки показывать и в каком порядке --- */
 const BLOCKS = [
-  { id: 'sides', el: 'sides', name: 'Папки A и B (выбор, сведения)' },
-  { id: 'actions', el: 'actionsCard', name: 'Кнопки «Сканировать и сравнить», «Отчёт», «Очистить»' },
+  { id: 'folders', el: 'foldersCard', name: 'Папки', fixed: true },
   { id: 'settings', el: 'settingsCard', name: 'Настройки сравнения', fixed: true },
-  { id: 'trees', el: 'treesCard', name: 'Дерево папок' },
   { id: 'results', el: 'resultsCard', name: 'Результат сравнения' },
   { id: 'diag', el: 'diagCard', name: 'Диагностика дат (подбор допуска)', off: true },
   { id: 'log', el: 'logCard', name: 'Журнал' }
 ];
 function defaultLayout() { return BLOCKS.map(b => ({ id: b.id, on: !b.off })); }
 function normLayout() {
+  // 3.8: «Папки A и B», «Кнопки» и «Дерево папок» объединены в один блок «Папки» — на месте первого из них
+  if (Array.isArray(settings.layout) && !settings.layout.some(x => x.id === 'folders')) {
+    const i = settings.layout.findIndex(x => ['sides', 'actions', 'trees'].includes(x.id));
+    if (i >= 0) settings.layout.splice(i, 0, { id: 'folders', on: true });
+  }
   let L = Array.isArray(settings.layout) ? settings.layout.filter(x => BLOCKS.some(b => b.id === x.id)) : defaultLayout();
   for (const b of BLOCKS) if (!L.some(x => x.id === b.id)) L.push({ id: b.id, on: !b.off });
   for (const x of L) if (BLOCKS.find(b => b.id === x.id).fixed) x.on = true;
@@ -1601,9 +1752,6 @@ function applyLayout() {
     main.appendChild(el);                    // порядок — перестановкой блоков
     el.hidden = !x.on;
   }
-  // «Сканировать и сравнить» в блоке деревьев — только когда блок кнопок скрыт (без повтора)
-  const act = settings.layout.find(x => x.id === 'actions');
-  document.getElementById('btnCompare2').hidden = !!(act && act.on);
 }
 function renderLayout() {
   const box = document.getElementById('layoutList');
@@ -1631,6 +1779,9 @@ function initSettingsUI() {
   document.getElementById('layoutReset').onclick = () => { settings.layout = defaultLayout(); saveSettings(); applyLayout(); renderLayout(); };
   const $ = id => document.getElementById(id);
   $('cSize').checked = settings.size; $('cDate').checked = settings.date; $('cTol').value = settings.tol;
+  $('cAutoPick').checked = !!settings.autoPick; $('cAutoBack').checked = !!settings.autoBack;
+  $('cAutoPick').onchange = e => { settings.autoPick = e.target.checked; saveSettings(); log('Автосравнение при выборе папки: ' + (e.target.checked ? 'да' : 'нет')); };
+  $('cAutoBack').onchange = e => { settings.autoBack = e.target.checked; saveSettings(); log('Автосравнение при возврате в окно: ' + (e.target.checked ? 'да' : 'нет')); };
   $('setConc').value = String(settings.conc); if ($('setConc').value !== String(settings.conc)) { settings.conc = 8; $('setConc').value = '8'; }
   $('setMode').value = settings.mode;
   const setMatchUI = () => document.querySelectorAll('input[name="cMatch"]').forEach(r => { r.checked = r.value === settings.match; });
@@ -1706,6 +1857,17 @@ function recompute() {
     fa = { files: keep, excl: fa.excl + exclBinA };
   }
   let fb = filterSide(S.B.result.files, match, noExt);
+  // Исключённые подпапки (⋯ → Исключить подпапки)
+  const subOut = { A: 0, B: 0 };
+  // подпапка, исключённая у A или у B, не сравнивается с обеих сторон (по тому же пути внутри выбранной папки)
+  const exAll = [...new Set(subExclList(S.A).concat(subExclList(S.B)).map(x => x.toLowerCase() + '/'))];
+  const dropSub = (side, f) => {
+    const L = exAll; if (!L.length) return f;
+    const keep = f.files.filter(x => { const p = x.p.toLowerCase(); return !L.some(d => p.startsWith(d)); });
+    subOut[side.id] = f.files.length - keep.length;
+    return { files: keep, excl: f.excl + subOut[side.id] };
+  };
+  fa = dropSub(S.A, fa); fb = dropSub(S.B, fb);
   // «Без вложенных папок»: только файлы прямо в выбранных папках
   let flatA = 0, flatB = 0;
   const top = f => !f.p.includes('/');
@@ -1736,7 +1898,7 @@ function recompute() {
   CMP.totalA = fa.files.length; CMP.totalB = fb.files.length;
   CMP.flatA = flatA; CMP.flatB = flatB;
   CMP.stale = stale;
-  CMP.exclBinA = exclBinA; CMP.binAPath = binA ? nestB.join('/') : '';
+  CMP.exclBinA = exclBinA; CMP.binAPath = binA ? nestB.join('/') : ''; CMP.subOutA = subOut.A; CMP.subOutB = subOut.B;
   // Сколько файлов B «только в B» по пути, но с таким же именем есть в A в другой папке
   if (CMP.match === 'path') {
     const namesA = new Set(fa.files.map(x => splitPath(x.p).name.toLowerCase()));
@@ -1766,19 +1928,19 @@ function renderResults() {
     resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">Включено «строго по пути»: ${num(CMP.elsewhere)} из ${num(CMP.totalB)} файлов B есть в A, но в других папках. <button class="small primary" id="btnByName">Сравнить по файлам</button></div>`);
     document.getElementById('btnByName').onclick = () => setMatch('files');
   }
-  if (CMP.exclBinA) {
-    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">Папка B лежит внутри A (${esc(CMP.binAPath)}) — её ${num(CMP.exclBinA)} файлов исключены из A: сравнение идёт с остальными файлами проекта.</div>`);
-  }
-  if (CMP.match !== 'path' && CMP.moved) {
-    resMsg.insertAdjacentHTML('beforeend', `<div class="msg info">${num(CMP.moved)} файлов найдены в A в других папках — ${settings.groupBy === 'ab' ? 'обе папки показаны в строке группы' : 'папка показана под именем'}.</div>`);
-  }
+
   const c = CMP.counts;
   const chip = (st, label) => `<span class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="Показать / скрыть">${label} <b>${num(c[st])}</b></span>`;
   sum.innerHTML =
     `<span class="muted">A: ${num(CMP.totalA)} файлов${CMP.exclA ? ` (исключено ${num(CMP.exclA)})` : ''} · B: ${num(CMP.totalB)}${CMP.exclB ? ` (исключено ${num(CMP.exclB)})` : ''}` +
     (settings.flatA || settings.flatB ? ` · <b>без вложенных папок: ${settings.flatA && settings.flatB ? 'A и B' : settings.flatA ? 'A' : 'B'}</b> (не учтено в подпапках: ` +
       [settings.flatA ? `A ${num(CMP.flatA)}` : '', settings.flatB ? `B ${num(CMP.flatB)}` : ''].filter(Boolean).join(', ') + ')' : '') +
-    (CMP.extOutA + CMP.extOutB ? ` · не сравниваются по типу: ${num(CMP.extOutA + CMP.extOutB)}` : '') + `</span>`;
+    (CMP.extOutA + CMP.extOutB ? ` · не сравниваются по типу: ${num(CMP.extOutA + CMP.extOutB)}` : '') +
+    (CMP.subOutA + CMP.subOutB ? ` · в исключённых подпапках: ${num(CMP.subOutA + CMP.subOutB)}` : '') +
+    (CMP.exclBinA ? ` · B внутри A — её копия в A не сравнивается` : '') +
+    (CMP.exclBinA || (CMP.match !== 'path' && CMP.moved) ? ` <button class="info" type="button" data-tip="${esc(
+      (CMP.exclBinA ? `Папка B лежит внутри A (${CMP.binAPath}) — её ${num(CMP.exclBinA)} ${plur(CMP.exclBinA, 'файл исключён', 'файла исключены', 'файлов исключены')} из A: сравнение идёт с остальными файлами проекта. ` : '') +
+      (CMP.match !== 'path' && CMP.moved ? `${num(CMP.moved)} ${plur(CMP.moved, 'файл найден', 'файла найдены', 'файлов найдены')} в A в других папках — ${settings.groupBy === 'ab' ? 'обе папки показаны в строке группы' : 'папка показана под именем'}.` : ''))}">i</button>` : '') + `</span>`;
   // «Показать»: галочки статусов — единственное место, где выбирается, что видно в таблице
   let na = 0, nb = 0; for (const x of CMP.pairs) if (x.newer === 'a') na++; else if (x.newer === 'b') nb++;
   const TIPS = { del: 'Файлы, которые есть только в A. Снять — останутся файлы из B', same: 'Одинаковые в A и B. Снять — останутся только различия',
@@ -2530,7 +2692,7 @@ function initThumbsUI() {
 function buildReport() {
   const L = [];
   const chrome = (navigator.userAgent.match(/(Edg|Chrome)\/[\d.]+/) || ['не определён'])[0];
-  L.push('Сравнение папок — этап 1, отчёт');
+  L.push('Сравнение папок — отчёт');
   L.push('Дата: ' + fmtDate(Date.now()));
   L.push(`Версия: ${APP_VERSION} · браузер: ${chrome} · ${launchMode()}`);
   L.push(`Сопоставление: ${settings.match === 'path' ? 'строго по пути' : 'по файлам (тот же путь, иначе тот же файл в любой папке)'}`);
@@ -2671,9 +2833,27 @@ function setupMenu() {
 for (const s of sides) {
   setupDrop(s);
   s.btn('pick').onclick = () => (SUPPORTED ? pick(s) : openFallback(s));
-  s.btn('pick2').onclick = e => { e.preventDefault(); openFallback(s); };
+  s.btn('pick2').onclick = () => openFallback(s);
   s.q('dirinput').onchange = () => loadFromInput(s);
   s.btn('recent').onclick = e => { e.stopPropagation(); toggleRecent(s); };
+  // «⋯»: редкие способы выбора и действия; пункт выполняется, меню закрывается
+  const more = s.q('more');
+  s.btn('more').onclick = e => {
+    e.stopPropagation();
+    if (!more.hidden) { layerClose('more-' + s.id); return; }
+    more.hidden = false; layerOpen('more-' + s.id, () => { more.hidden = true; }, true);
+  };
+  more.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !layerIs('more-' + s.id)) return;
+    // пункт открывает своё окно — меню сменяется им (без «Назад», иначе «Назад» закрыл бы и новое окно)
+    if (b.dataset.keep !== undefined) {
+      more.hidden = true;
+      setTimeout(() => { const t = layerTop(); if (t && t.name === 'more-' + s.id) layerClose('more-' + s.id); }, 1500);   // окно не открылось
+      return;
+    }
+    layerClose('more-' + s.id);
+  });
+  s.btn('csv').onclick = () => { if (s.result) exportSideCsv(s); };
   s.btn('close').onclick = () => closeSide(s);
   s.btn('scan').onclick = () => scan(s);
   s.btn('cancel').onclick = () => { if (s.job) s.job.cancel(); };
@@ -2683,11 +2863,13 @@ document.getElementById('btnClear').onclick = clearAll;
 document.querySelector('#treeDlg [data-t="cancel"]').onclick = closeTree;
 document.querySelector('#treeDlg [data-t="pick"]').onclick = pickFromTree;
 document.getElementById('treeDlg').onclick = e => { if (e.target.id === 'treeDlg') closeTree(); };
-document.addEventListener('click', e => { if (!e.target.closest('.dd')) for (const s of sides) if (layerIs('recent-' + s.id)) layerClose('recent-' + s.id); });
+document.addEventListener('click', e => {
+  if (e.target.closest('.dd')) return;
+  for (const s of sides) for (const k of ['recent-', 'more-']) if (layerIs(k + s.id)) layerClose(k + s.id);
+});
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 document.getElementById('btnCompare').onclick = scanAndCompare;
-document.getElementById('btnCompare2').onclick = scanAndCompare;
 // Отчёт для чата — в блоке «Журнал» (и из меню ☰); при открытии из меню блок показывается, даже если скрыт в «Виде страницы»
 function showReport(scroll) {
   const card = document.getElementById('logCard');
@@ -2700,9 +2882,11 @@ function showReport(scroll) {
 document.getElementById('btnReport').onclick = () => showReport(false);
 document.getElementById('btnReportClose').onclick = () => { document.getElementById('reportBox').hidden = true; };
 document.getElementById('btnCopy').onclick = copyReport;
-document.getElementById('verLabel').textContent = `этап 1 · ${APP_VERSION}`;
+document.getElementById('verLabel').textContent = APP_VERSION;
 initSettingsUI();
 initResultsUI();
+initTips();
+initExcl();
 initFilterBar();
 initRowKeys();
 initThumbsUI();

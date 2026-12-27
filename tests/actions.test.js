@@ -10,8 +10,8 @@ const feed = p => p.evaluate(() => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
   console.log('Кнопки');
-  const g = await p.evaluate(() => { const c = document.getElementById('actionsCard').getBoundingClientRect(), s = document.getElementById('btnCompare').getBoundingClientRect(), x = document.getElementById('btnClear').getBoundingClientRect();
-    return { mid: Math.round(s.left + s.width / 2 - (c.left + c.width / 2)), w: Math.round(s.width), right: Math.round(c.right - x.right), xText: document.getElementById('btnClear').textContent, rep: !!document.querySelector('#actionsCard #btnReport') }; });
+  const g = await p.evaluate(() => { const c = document.getElementById('foldersCard').getBoundingClientRect(), s = document.getElementById('btnCompare').getBoundingClientRect(), x = document.getElementById('btnClear').getBoundingClientRect();
+    return { mid: Math.round(s.left + s.width / 2 - (c.left + c.width / 2)), w: Math.round(s.width), right: Math.round(c.right - x.right), xText: document.getElementById('btnClear').textContent, rep: !!document.querySelector('#foldersCard #btnReport') }; });
   console.log('       ', JSON.stringify(g));
   check(Math.abs(g.mid) <= 2 && g.w >= 340, '«Сканировать и сравнить» по центру, шириной ≥ 340 px');
   check(g.xText === 'Закрыть все' && g.right <= 30, '«Закрыть все» — справа');

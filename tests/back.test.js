@@ -44,7 +44,9 @@ async function run(label, ctxOpts) {
     ['меню ☰', () => tap('#menuBtn'), '#menu'],
     ['«Недавние ▾» у A', () => tap('#side-A [data-act="recent"]'), '#side-A [data-f="recent"]'],
     ['«Типы ▾»', async () => { await p.$eval('#filterBar', e => e.scrollIntoView()); await tap('#extBtn'); }, '#extList'],
-    ['«Выбрать внутри A…»', () => tap('#side-B [data-act="inA"]'), '#treeDlg'],
+    ['«⋯» у A', () => tap('#side-A [data-act="more"]'), '#side-A [data-f="more"]'],
+    ['ⓘ подсказка', async () => { await p.$eval('#foldersCard', e => e.scrollIntoView()); await tap('#foldersCard .fhead button.info'); }, '#tipPop'],
+    ['«Выбрать внутри A…»', async () => { await tap('#side-B [data-act="more"]'); await tap('#side-B [data-act="inA"]'); }, '#treeDlg'],
     ['крупный просмотр', () => p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))).then(() => p.waitForTimeout(250)), '#pvDlg'],
     ['«Во весь экран»', async () => { await p.$eval('#viewBar', e => e.scrollIntoView()); await tap('#btnFull'); }, '#resultsCard.full'],
   ];
@@ -59,7 +61,7 @@ async function run(label, ctxOpts) {
     }
   }
   console.log('Закрыть / мимо окна');
-  await tap('#side-B [data-act="inA"]'); await tap('#treeDlg [data-t="cancel"]');
+  await tap('#side-B [data-act="more"]'); await tap('#side-B [data-act="inA"]'); await tap('#treeDlg [data-t="cancel"]');
   check(!(await vis(p, '#treeDlg')) && (await st(p)).depth === 0, '«Отмена» в окне выбора — закрывает, запись снята');
   await p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))); await p.waitForTimeout(200); await tap('#pvClose');
   check(!(await vis(p, '#pvDlg')) && (await st(p)).depth === 0, '«Закрыть» в просмотре — закрывает, запись снята');
@@ -73,7 +75,7 @@ async function run(label, ctxOpts) {
   check(!(await vis(p, '#menu')) && (await st(p)).depth === 0 && await vis(p, '#reportBox'), 'пункт меню — меню закрыто, действие выполнено');
   await p.click('#btnReportClose');
   console.log('Вложенные уровни');
-  await tap('#side-B [data-act="inA"]'); await p.waitForTimeout(200);
+  await tap('#side-B [data-act="more"]'); await tap('#side-B [data-act="inA"]'); await p.waitForTimeout(200);
   await tap('#treeDlg .list button'); await tap('#treeDlg .list button');
   let s = await st(p); const crumbs = () => p.$eval('#treeDlg .crumbs', e => e.textContent.replace(/\s+/g, ' ').trim());
   check(s.depth === 3 && (await crumbs()).endsWith('Узел / PDF') && await vis(p, '#treeDlg [data-t="back"]'), `две подпапки — три уровня, стрелка «‹» в шапке: ${await crumbs()}`);
@@ -82,7 +84,7 @@ async function run(label, ctxOpts) {
   await tap('#treeDlg .list button'); await tap('#treeDlg .list button'); await tap('#treeDlg .crumbs [data-up="0"]');
   check((await st(p)).depth === 1 && (await crumbs()).endsWith('Проект'), 'щелчок по «Проект» в пути — сразу наверх');
   await back(); check(!(await vis(p, '#treeDlg')) && (await st(p)).depth === 0, '«Назад» на верхней папке — окно закрыто');
-  await tap('#side-B [data-act="inA"]'); await tap('#treeDlg .list button'); await tap('#treeDlg .list button'); await tap('#treeDlg [data-t="cancel"]');
+  await tap('#side-B [data-act="more"]'); await tap('#side-B [data-act="inA"]'); await tap('#treeDlg .list button'); await tap('#treeDlg .list button'); await tap('#treeDlg [data-t="cancel"]');
   check(!(await vis(p, '#treeDlg')) && (await st(p)).depth === 0, '«Отмена» из глубины — закрыты все уровни разом');
   await p.$eval('#viewBar', e => e.scrollIntoView()); await tap('#btnFull');
   await p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))); await p.waitForTimeout(250);

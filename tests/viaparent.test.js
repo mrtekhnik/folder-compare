@@ -1,4 +1,3 @@
-// Автотест 2.0: B внутри A, выбранная отдельно, читается через A. Нужен локальный сервер на :8765.
 // Автотест 2.0: B, лежащая внутри A и выбранная отдельно, читается через A (полный список), сравнение сразу после выбора.
 const { chromium } = require('playwright');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -31,7 +30,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   check(st.log.includes('B: папка лежит внутри A — читается через A (Повідомлення/Пакет №1)'), 'в журнале: «читается через A»');
   check(st.files === 2, 'B прочитана: 2 файла (корень + PDF_DXF)');
   check(st.counts && st.counts.same === 2 && st.counts.new === 0, 'сравнение сразу после выбора корректно: ' + JSON.stringify(st.counts));
-  check((await p.textContent('#side-B [data-f="where"]')).startsWith('Лежит внутри A: Повідомлення/Пакет №1'), 'под B: место показано');
+  check((await p.getAttribute('#side-B [data-f="where"]', 'title')).startsWith('Лежит внутри A: Повідомлення/Пакет №1'), 'под B: место показано');
   await p.click('#btnCompare'); await p.waitForTimeout(800);
   check((await p.evaluate(() => CMP.counts.same)) === 2, 'повторное сравнение — то же');
   check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs : ''));

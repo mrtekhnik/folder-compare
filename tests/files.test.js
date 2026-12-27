@@ -35,7 +35,7 @@ const B = [
   check(c.amb === 1, 'неоднозначно 1 (Стінка бокова: две версии в A, ни одна не совпала)');
   check(c.new === 1, 'только в B 1 (ВМ Відомість матеріалів)');
   check(c.del === 3, 'только в A 3 (вторая копия Двері праві, СК Основа, Лист)');
-  check((await p.textContent('#resMsg')).includes('3 файлов найдены в A в других папках — папка показана под именем'), 'сообщение: 3 файла найдены в других папках');
+  check((await p.evaluate(() => document.getElementById('summary').textContent + ' ' + [...document.querySelectorAll('#summary [data-tip]')].map(e => e.dataset.tip).join(' '))).includes('3 файла найдены в A в других папках — папка показана под именем'), 'сообщение: 3 файла найдены в других папках');
   check(await p.isHidden('#btnByName'), 'в режиме «по файлам» кнопки-подсказки нет');
   const rows = await p.$$eval('#vcontent .vr.t', els => els.map(e => ({ st: e.className.match(/st-(\w+)/)[1], a: e.querySelector('.an').textContent, b: e.querySelector('.bn').textContent, mid: e.querySelector('.mid').textContent, tip: e.title })));
   rows.forEach(r => console.log('      ', r.mid.padEnd(11), '|', (r.a || '·····').slice(0, 62).padEnd(62), '|', r.b));
@@ -60,7 +60,7 @@ const B = [
   await p.click('#settingsCard summary'); await p.check('input[name="cMatch"][value="path"]'); await p.waitForTimeout(200);
   c = await counts();
   check(c.same === 1 && c.new === 5 && c.del === 8, 'строго по пути: совпал 1, только в B 5, только в A 8');
-  const hint = await p.textContent('#resMsg');
+  const hint = await p.textContent('#resMsg') + await p.evaluate(() => document.getElementById('summary').textContent + ' ' + [...document.querySelectorAll('#summary [data-tip]')].map(e => e.dataset.tip).join(' '));
   check(await p.isVisible('#btnByName') && hint.includes('4 из 6 файлов B есть в A, но в других папках'), 'подсказка «4 из 6 … в других папках» + кнопка «Сравнить по файлам»');
   await p.click('#btnByName'); await p.waitForTimeout(200);
   check(await p.isChecked('input[name="cMatch"][value="files"]') && (await counts()).same === 3, 'кнопка возвращает «по файлам»');

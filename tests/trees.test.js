@@ -1,4 +1,3 @@
-// Автотест 2.4: деревья папок. Нужен локальный сервер на :8765.
 // Автотест 2.4: два дерева папок — базовая папка (общая/своя), раскрытие, выбор A и B щелчком, ⟳, запоминание.
 const { chromium } = require('playwright');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -27,7 +26,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   await setup();
   const rowsOf = id => p.$$eval(`#tree-${id} .tn`, els => els.map(e => (e.classList.contains('sel') ? '*' : '') + e.querySelector('.tg').textContent + e.querySelector('.tname').textContent.replace('📁 ', '')));
   console.log('Базовая папка и деревья');
-  check((await p.textContent('#tree-A .tbody')).includes('Выберите базовую папку'), 'без базовой папки — подсказка');
+  check((await p.textContent('#tree-A .tbody')).includes('Сначала выберите базу'), 'без базовой папки — подсказка');
   await p.click('#btnBase'); await p.waitForTimeout(400);
   check((await p.textContent('#baseName')) === 'Блокираторы', 'базовая папка выбрана: «Блокираторы»');
   let ra = await rowsOf('A'); console.log('       A:', ra.join(' | '));
@@ -44,23 +43,23 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   await p.click('#tree-B .tn[data-p="АЮИА.311-03 Шафа ГС/Повідомлення"] .tg'); await p.waitForTimeout(250);
   await p.click('#tree-B .tn[data-p="АЮИА.311-03 Шафа ГС/Повідомлення/Повідомлення №26-2026 Б"] .tname'); await p.waitForTimeout(400);
   check((await p.textContent('#side-B [data-f="name"]')) === 'Повідомлення №26-2026 Б', 'в дереве B выбран пакет');
-  check((await p.textContent('#side-B [data-f="where"]')).startsWith('Лежит внутри A: Повідомлення/Повідомлення №26-2026 Б'), 'место B определено: внутри A');
+  check((await p.getAttribute('#side-B [data-f="where"]', 'title')).startsWith('Лежит внутри A: Повідомлення/Повідомлення №26-2026 Б'), 'место B определено: внутри A');
   await p.click('#btnCompare'); await p.waitForTimeout(1200);
   const c = await p.evaluate(() => CMP.counts);
   check(c.chg === 1 && c.same === 0 && c.new === 1, 'сравнение: Шафа.iam изменён (≠), Шафа.pdf только в B; копия пакета из A исключена: ' + JSON.stringify(c));
   console.log('Своя базовая у дерева B, ⟳, запоминание');
   await p.evaluate(() => { window.__next = 'bk'; });
-  await p.click('#tree-B [data-t="own"]'); await p.waitForTimeout(400);
+  await p.click('#side-B [data-act="more"]'); await p.click('#side-B [data-t="own"]'); await p.waitForTimeout(400);
   check((await p.textContent('#tree-B .tsrc')) === 'своя: Бэкапы' && (await p.textContent('#tree-A .tsrc')) === 'общая: Блокираторы', 'у B своя базовая «Бэкапы», у A — общая');
   check(JSON.stringify(await rowsOf('B')) === JSON.stringify(['▾Бэкапы', '▸2026-11-30']), 'дерево B показывает «Бэкапы»');
   await p.evaluate(async () => { await window.__dirs.bk.getDirectoryHandle('2026-12-04', { create: true }); });
-  await p.click('#tree-B [data-t="ref"]'); await p.waitForTimeout(300);
+  await p.click('#side-B [data-act="more"]'); await p.click('#side-B [data-t="ref"]'); await p.waitForTimeout(300);
   check((await rowsOf('B')).includes('▸2026-12-04'), '⟳ показывает новую папку');
-  await p.click('#tree-B [data-t="shared"]'); await p.waitForTimeout(400);
+  await p.click('#side-B [data-act="more"]'); await p.click('#side-B [data-t="shared"]'); await p.waitForTimeout(400);
   check((await p.textContent('#tree-B .tsrc')) === 'общая: Блокираторы', '«общая» возвращает дерево B к общей базовой');
   await p.reload(); await p.waitForTimeout(800);
   ra = await rowsOf('A'); console.log('       после перезапуска A:', ra.join(' | '));
-  check((await p.textContent('#baseName')) === 'Блокираторы' && ra.includes('▸АЮИА.311-03 Шафа ГС'), 'после перезапуска базовая папка и дерево на месте');
+  check((await p.textContent('#baseName')) === 'Блокираторы' && ra.includes('*▸АЮИА.311-03 Шафа ГС') && (await p.textContent('#side-A [data-f="name"]')) === 'АЮИА.311-03 Шафа ГС', 'после перезапуска база и дерево на месте, прежняя папка A снова выбрана');
   await p.screenshot({ path: 'trees-pc.png' });
   check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs : ''));
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true });
