@@ -119,6 +119,26 @@ button.info:hover{border-color:var(--accent);color:var(--accent)}
 .win .wb{overflow:auto;padding:4px 16px 16px}
 .win .set-grid{margin-top:0}
 #winRep textarea{width:100%;min-height:50vh}
+.snapinfo{display:none;padding:14px;color:var(--muted);font-size:13px;line-height:1.6;min-height:90px}
+.snapinfo b{color:var(--text)}
+.pane.snap > .tcol, .pane.snap > .exclbar{display:none !important}
+.pane.snap > .snapinfo{display:block !important}
+.snapb[hidden]{display:none}
+.snapb{flex:none;white-space:nowrap;display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:5px;font-size:12px;font-weight:600;padding:0 6px;margin-left:6px;vertical-align:1px}
+.snapform{display:flex;flex-direction:column;gap:10px;max-width:520px}
+.snapform .lbl{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.snapform input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-weight:400}
+.sr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:9px 0;border-bottom:1px solid #eef0f3}
+.sr .m{color:var(--muted);font-size:12.5px}
+.sr .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sr .ask{color:#b91c1c;border-color:#fca5a5}
+.cntbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;margin:2px 0 8px}
+.cntbar:empty{display:none}
+.cntbar .bar{flex:0 0 240px;margin:0}
+.cntbar .ok{color:#15803d;font-weight:600}.cntbar .bad{color:var(--chg);font-weight:600}.cntbar .ren{color:#6d28d9;font-weight:600}
+.chip.ren{color:#6d28d9;background:#f5f3ff}
+.vr.t.st-ren .pa,.vr.t.st-ren .pb{background:#f5f3ff} .vr.t.st-ren .mid{color:#6d28d9}
+.vr.st-ren{background:#f5f3ff} .vr.st-ren .stc{color:#6d28d9;font-weight:600}
 #treeDlg{position:fixed;inset:0;z-index:50;background:rgba(17,24,39,.35);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px}
 #treeDlg[hidden]{display:none}
 #treeDlg .box{background:#fff;border-radius:10px;width:min(640px,100%);max-height:calc(100vh - 120px);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -238,7 +258,7 @@ body.pgscroll .vhead{position:sticky;top:var(--ctlh,0px);z-index:11}
 .vr.g.gab .ga{grid-column:1/4}.vr.g.gab .gm{grid-column:4;justify-content:center;color:var(--muted)}.vr.g.gab .gb{grid-column:5/8}
 .vr.g.gab .path{overflow:hidden;text-overflow:ellipsis}
 /* во весь экран — сверху только панель и шапка таблицы */
-#resultsCard.full>h2,#resultsCard.full #resMsg,#resultsCard.full #summary{display:none}
+#resultsCard.full>h2,#resultsCard.full #resMsg,#resultsCard.full #summary,#resultsCard.full #cntBar{display:none}
 #resultsCard.full{padding-top:8px}
 .vr.f .num{text-align:right;font-variant-numeric:tabular-nums}
 .vr.f .nm{padding-left:22px}
@@ -369,6 +389,10 @@ table.diag td.num{text-align:right}
   .vtable.thumbs .vr.t .an.none::before{content:"A · нет";font-style:italic}
   .vtable.thumbs .vr.t .bn.none::before{content:"B · нет";font-style:italic}
   .win{padding:0}
+  .cntbar .bar{flex:1 1 100%}
+  .snapb .stm{display:none}
+  .sr{grid-template-columns:1fr}
+  .sr .bt{justify-content:flex-start}
   .win .box{border-radius:0;width:100%;height:100%;max-height:none}
   #pvDlg{padding:0}
   #pvDlg .box{border-radius:0}
@@ -462,6 +486,27 @@ table.diag td.num{text-align:right}
     <textarea id="reportText" readonly></textarea>
   </div>
 </div></div>
+<div class="win" id="winSnapSave" hidden><div class="box">
+  <div class="wh"><button class="small wback" title="Назад (Esc)" hidden>‹</button><b>Сохранить снимок</b><button class="info" type="button" data-tip="Снимок — список файлов (путь, размер, дата) на момент сохранения; сами файлы не копируются. Хранится в этом браузере. «Скачать» — файл снимка, чтобы открыть его на другом устройстве (например, телефон → ПК) через «Из файла…».">i</button><button class="small wx" title="Закрыть">✕</button></div>
+  <div class="wb">
+    <div class="snapform">
+      <label class="lbl">Название<input type="text" id="snapName" maxlength="120"></label>
+      <div class="muted" id="snapWhat"></div>
+      <label class="row"><input type="checkbox" id="snapHash"> С содержимым <button class="info" type="button" data-tip="Запомнить отпечаток содержимого каждого файла. Тогда со снимком работает «Проверить содержимое» и находятся файлы под другим именем. Сохранение займёт столько же, сколько чтение всех файлов папки.">i</button></label>
+      <div class="row"><button class="primary" id="snapGo">Сохранить</button></div>
+    </div>
+    <div id="snapProg" hidden><div class="bar"><div></div></div><span class="muted" id="snapProgT"></span> <button class="small" id="snapCancel">Отмена</button></div>
+    <div id="snapDone" hidden><div class="msg ok" id="snapDoneT"></div><div class="row"><button id="snapDl">Скачать файл снимка</button><button class="primary" id="snapOk">Готово</button></div></div>
+    <div id="snapErr"></div>
+  </div>
+</div></div>
+<div class="win" id="winSnaps" hidden><div class="box">
+  <div class="wh"><button class="small wback" title="Назад (Esc)" hidden>‹</button><b>Снимки</b><button class="info" type="button" data-tip="Снимок — список файлов (путь, размер, дата) на момент сохранения; сами файлы не копируются. Хранится в этом браузере. «Скачать» — файл снимка, чтобы открыть его на другом устройстве (например, телефон → ПК) через «Из файла…».">i</button><button class="small wx" title="Закрыть">✕</button></div>
+  <div class="wb">
+    <div id="snapList"></div>
+    <div class="row" style="margin-top:10px"><button id="snapFromFile">Из файла…</button><input type="file" id="snapFile" accept=".json,application/json" hidden><span class="muted" id="snapFileMsg"></span></div>
+  </div>
+</div></div>
 <div id="tipPop" hidden></div>
 <div id="pvDlg" hidden><div class="box">
   <div class="ph"><b id="pvTitle"></b><button class="small" id="pvPrev" title="Предыдущий файл (←)">◀</button><button class="small" id="pvNext" title="Следующий файл (→)">▶</button><button class="small" id="pvClose">Закрыть</button></div>
@@ -487,6 +532,7 @@ table.diag td.num{text-align:right}
     <h2>Результат сравнения</h2>
     <div id="resMsg"></div>
     <div class="summary" id="summary"></div>
+    <div class="cntbar" id="cntBar"></div>
     <div id="ctlBox">
     <!-- Панель: строка 1 — ЧТО показать (все галочки «включено = показывается»), строка 2 — КАК показать -->
     <div class="row ctl" id="filterBar" hidden>
@@ -626,9 +672,10 @@ function initTips() {
 // после перезагрузки страницы на записи уровня — сделать её основной
 if (history.state && history.state.fcL) history.replaceState(null, '');
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '4.0', APP_DATE = '28.12.2026';
+const APP_VERSION = '4.1', APP_DATE = '28.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '4.1': ['Снимки папок: «⋯ → Сохранить снимок…» и «Открыть снимок…» — сравнение папки с её прошлым состоянием или с папкой с другого устройства (файл снимка)', '«Проверить содержимое» — побайтная проверка одинаковых по размеру файлов; находит тот же файл под другим именем («Переименованы»)', 'Снимок «с содержимым» (галочка) — тогда проверка содержимого работает и со снимком'],
   '4.0': ['«Настройки», «Журнал» и «Отчёт для чата» — в меню ☰, открываются окном; на странице только «Папки» и «Результат»', '«Диагностика дат» — в Настройках, у допуска', '«Назад» и Esc — на шаг назад (из Отчёта — в Журнал, из Диагностики — в Настройки); ✕ и щелчок мимо окна — закрыть', 'Исправлено: если сразу после «Назад» быстро открыть два окна, второе могло не открыться'],
   '3.9': ['Телефон: открыто одно дерево — щелчок по строке A или B; после сравнения деревья сворачиваются', 'Телефон: под «Показать» — «Фильтры ▾» и поиск, остальное — в «Фильтрах»; «Закрыть все» — в меню ☰'],
   '3.8': ['Один блок «Папки»: деревья A и B, над каждым — папка, «Недавние», «⋯» и ✕; редкие способы выбора — в «⋯»', '«⋯ → Исключить подпапки…»: галочками — какие подпапки не сравнивать; выбор запоминается', 'Настройки → «Автосравнение»: при выборе папки и при возврате в окно', 'Пояснения — за значком ⓘ'],
@@ -981,7 +1028,7 @@ function filterSide(files, match, extSet) {
    на следующих этапах добавятся rule / manual / guess.
    ===================================================================== */
 const STATUS = {
-  same: 'Идентичен', chg: 'Изменён', new: 'Новый', del: 'Удалён', amb: 'Неоднозначно'
+  same: 'Идентичен', chg: 'Изменён', new: 'Новый', del: 'Удалён', amb: 'Неоднозначно', ren: 'Переименован'
 };
 function splitPath(p) {
   const i = p.lastIndexOf('/');
@@ -1054,7 +1101,7 @@ function compareSets(A, B, cfg) {
     }
     for (const x of A) if (!seen.has(x.p.toLowerCase())) pairs.push(mk(x, null, { status: 'del' }));
   }
-  const counts = { same: 0, chg: 0, new: 0, del: 0, amb: 0 };
+  const counts = { same: 0, chg: 0, new: 0, del: 0, amb: 0, ren: 0 };
   let moved = 0;
   for (const p of pairs) { counts[p.status]++; if (p.a && p.b && p.a.p.toLowerCase() !== p.b.p.toLowerCase()) moved++; }
   return { pairs, counts, moved, match: cfg.match };
@@ -1071,7 +1118,7 @@ const launchMode = () => (window.matchMedia('(display-mode: standalone)').matche
 
 function sideHTML(id) {
   return `<div class="pane" id="side-${id}">
-    <div class="ph"><b class="pl">${id}</b><span class="pn none" data-f="name">не выбрана</span><span class="tagin" data-f="where"></span>
+    <div class="ph"><b class="pl">${id}</b><span class="pn none" data-f="name">не выбрана</span><span class="snapb" data-f="snapb" hidden></span><span class="tagin" data-f="where"></span>
       <span class="dd"><button class="small" data-act="recent" disabled title="Недавние папки"><span class="lt">Недавние </span>▾</button><div class="ddlist" data-f="recent" hidden></div></span>
       <span class="dd"><button class="small" data-act="more" title="Ещё">⋯</button><div class="ddlist more" data-f="more" hidden>
         <button data-act="pick">Выбрать папку…</button>
@@ -1082,10 +1129,13 @@ function sideHTML(id) {
         <button data-t="ref">Обновить дерево</button>
         <button data-act="scan" disabled>Перечитать папку</button>
         <button data-act="csv" disabled>Список файлов в CSV</button>
+        <hr><button data-act="snapSave" data-keep disabled>Сохранить снимок…</button>
+        <button data-act="snapOpen" data-keep>Открыть снимок…</button>
       </div></span>
       <button class="small" data-act="close" title="Закрыть папку" disabled>✕</button></div>
     <div class="exclbar" data-f="exclbar" hidden><span>Снимите галочки у папок, которые не сравнивать</span><button class="small" data-act="exclAll">Все</button><button class="small primary" data-act="exclDone">Готово</button></div>
     <div class="tcol" id="tree-${id}"><span class="tsrc" hidden></span><div class="tbody"></div></div>
+    <div class="snapinfo" data-f="snapinfo"><b>Снимок</b> — только список файлов (путь, размер, дата)<span data-f="snaph"></span>.<br>Миниатюр и просмотра нет: самих файлов в снимке нет.</div>
     <input type="file" data-f="dirinput" webkitdirectory multiple hidden>
     <div data-f="msg"></div>
     <div class="pf"><div data-f="prog" hidden><div class="bar"><div></div></div><span class="muted path" data-f="progtext"></span><button class="small" data-act="cancel" disabled>Отмена</button></div><div data-f="stats"></div></div>
@@ -1096,7 +1146,7 @@ document.getElementById('sides').innerHTML = sideHTML('A') + sideHTML('B');
 function mkSide(id) {
   const el = document.getElementById('side-' + id);
   return {
-    id, el, handle: null, saved: null, result: null, job: null, lastPerm: '', recent: [], inOther: null,
+    id, el, handle: null, saved: null, result: null, job: null, lastPerm: '', recent: [], inOther: null, snap: null, hashes: new Map(),
     q: f => el.querySelector(`[data-f="${f}"]`),
     btn: a => el.querySelector(`[data-act="${a}"]`)
   };
@@ -1115,6 +1165,8 @@ function refreshButtons() {
   for (const s of sides) {
     const nm = s.q('name'); nm.classList.toggle('none', !(s.handle || s.result)); nm.title = nm.textContent;
     s.btn('csv').disabled = !s.result;
+    s.btn('snapSave').disabled = !!s.job || !s.result || !!s.snap;
+    s.btn('snapOpen').disabled = !!s.job;
     s.btn('excl').disabled = !!s.job || !exclNode(s);
     s.btn('pick').disabled = !!s.job;
     s.btn('recent').disabled = !!s.job || !s.recent.length;
@@ -1132,6 +1184,7 @@ function refreshButtons() {
 
 let TREE_PICK = null;   // путь в дереве, если папка выбрана в дереве
 function setHandle(s, h) {
+  unsnap(s);
   s.handle = h; s.result = null; s.viaParent = null; s.treePath = TREE_PICK; s.fileMap = null;
   s.q('name').textContent = h.name;
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true;
@@ -1178,7 +1231,7 @@ async function doUpdateRelation() {
 // Только для папок, открытых через окно Windows: Chrome не говорит, где они лежат.
 // Ищем в A подпапку с тем же именем, в которой лежат те же файлы (≥ 80 % файлов B по тем же путям).
 function nestedByContent() {
-  if (!S.A.result || !S.B.result || (S.A.handle && S.B.handle)) return null;
+  if (!S.A.result || !S.B.result || (S.A.handle && S.B.handle) || S.A.snap || S.B.snap) return null;
   const bRoot = String(S.B.result.root || '').toLowerCase();
   const bFiles = S.B.result.files;
   if (!bRoot || !bFiles.length) return null;
@@ -1540,6 +1593,7 @@ async function loadTrees() {
 /* --- Закрыть папку / очистить всё --- */
 function clearSide(s) {
   if (s.job) s.job.cancel();
+  unsnap(s);
   s.handle = null; s.result = null; s.inOther = null; s.fileMap = null;
   s.q('name').textContent = 'не выбрана';
   s.q('stats').innerHTML = ''; s.q('prog').hidden = true; s.q('dirinput').value = '';
@@ -1599,6 +1653,7 @@ function loadFromInput(s) {
     for (const part of parts) { acc = acc ? acc + '/' + part : part; dirSet.add(acc); }
   }
   const t = performance.now() - t0;
+  unsnap(s);
   s.handle = null; s.fileMap = fileMap;
   s.q('name').textContent = root;
   s.result = { files, errors: [], dirs: dirSet.size, skippedDirs: 0, skippedFiles: 0, tList: t, tMeta: 0, tTotal: t, conc: 0,
@@ -1876,7 +1931,7 @@ function initSettingsUI() {
    БЛОК 9. ИНТЕРФЕЙС: результаты (сводка, фильтры, виртуальный список)
    ===================================================================== */
 let CMP = null;                 // { pairs, counts, exclA, exclB, stale }
-const view = { st: { same: true, chg: true, new: true, del: true, amb: true }, q: '', collapsed: new Set() };
+const view = { st: { same: true, chg: true, new: true, del: true, amb: true, ren: true }, q: '', collapsed: new Set() };
 // Смена способа сопоставления.
 function setMatch(m) {
   if (settings.match === m) return;
@@ -1970,6 +2025,7 @@ function recompute() {
   }
   CMP.exts = [...extCnt].sort((x, y) => y[1] - x[1] || collator.compare(x[0], y[0]));
   CMP.extOutA = extOutA; CMP.extOutB = extOutB;
+  if (CONTENT.on) applyContent(CMP);
   renderResults();
 }
 
@@ -1981,6 +2037,7 @@ function renderResults() {
   if (!CMP) {
     resMsg.innerHTML = '<div class="msg info">Выберите папки слева и справа и нажмите «Сканировать и сравнить».</div>';
     sum.innerHTML = ''; bar.hidden = true; wrap.hidden = true; document.getElementById('filterBar').hidden = true;
+    renderContentBar();
     document.getElementById('diag').innerHTML = 'Появится после сравнения.';
     return;
   }
@@ -2008,12 +2065,14 @@ function renderResults() {
   // «Показать»: галочки статусов — единственное место, где выбирается, что видно в таблице
   let na = 0, nb = 0; for (const x of CMP.pairs) if (x.newer === 'a') na++; else if (x.newer === 'b') nb++;
   const TIPS = { del: 'Файлы, которые есть только в A. Снять — останутся файлы из B', same: 'Одинаковые в A и B. Снять — останутся только различия',
-    chg: 'Есть в A и B, но отличаются (размер, дата)', amb: 'В A несколько файлов с таким именем — пара не определена', new: 'Файлы, которые есть только в B. Снять — останутся файлы из A' };
-  document.getElementById('stChips').innerHTML = ['del', 'same', 'chg', 'amb', 'new'].filter(st => st !== 'amb' || c.amb).map(st =>
+    chg: 'Есть в A и B, но отличаются (размер, дата, содержимое)', amb: 'В A несколько файлов с таким именем — пара не определена', new: 'Файлы, которые есть только в B. Снять — останутся файлы из A',
+    ren: 'То же содержимое под другим именем (найдено проверкой содержимого)' };
+  document.getElementById('stChips').innerHTML = ['del', 'same', 'chg', 'amb', 'ren', 'new'].filter(st => (st !== 'amb' && st !== 'ren') || c[st]).map(st =>
     `<label class="chip ${st}${view.st[st] ? '' : ' off'}" data-st="${st}" title="${TIPS[st]}"><input type="checkbox"${view.st[st] ? ' checked' : ''}>` +
-    `${{ del: 'Только в A', same: 'Идентичны', chg: 'Изменены', amb: 'Неоднозначно', new: 'Только в B' }[st]} <b>${num(c[st])}</b>` +
+    `${{ del: 'Только в A', same: 'Идентичны', chg: 'Изменены', amb: 'Неоднозначно', ren: 'Переименованы', new: 'Только в B' }[st]} <b>${num(c[st])}</b>` +
     (st === 'chg' && na + nb ? ` <span class="nw" id="newerSum" title="Сколько изменённых новее в A и в B${c.chg - na - nb ? '; у остальных даты равны' : ''}">новее A ${num(na)} · B ${num(nb)}</span>` : '') + `</label>`).join('');
   bar.hidden = false; wrap.hidden = false;
+  renderContentBar();
   renderFilterBar();
   if (PHONE_MQ.matches && !CMP_SHOWN) phoneTree(null);
   CMP_SHOWN = true;
@@ -2126,9 +2185,9 @@ function buildRows() {
   document.getElementById('vinner').style.height = off[rows.length] + 'px';
 }
 
-const SYM = { same: '=', chg: '≠', new: '+', del: '−', amb: '?' };
-const SYM_TIP = { same: 'Идентичен', chg: 'Изменён', new: 'Только в B (новый)', del: 'Только в A (удалён)', amb: 'Неоднозначно' };
-const SHORT_WHY = { 'размер': 'разм.', 'дата': 'дата', 'размер и дата': 'разм.+дата' };
+const SYM = { same: '=', chg: '≠', new: '+', del: '−', amb: '?', ren: '≡' };
+const SYM_TIP = { same: 'Идентичен', chg: 'Изменён', new: 'Только в B (новый)', del: 'Только в A (удалён)', amb: 'Неоднозначно', ren: 'Переименован — то же содержимое' };
+const SHORT_WHY = { 'размер': 'разм.', 'дата': 'дата', 'размер и дата': 'разм.+дата', 'содержимое': 'содерж.', 'дата, содержимое': 'дата+сод.', 'другое имя': 'др. имя' };
 // Телефон: длинное имя сокращаем в СЕРЕДИНЕ — конец имени (K1/K2, 06/061, расширение) должен быть виден.
 // Имя рисуется целиком (data-full), после отрисовки ячейка измеряется и имя подрезается ровно по ширине.
 function fitCell(el) {
@@ -2171,11 +2230,12 @@ function rowTwo(p, i) {
       `<div class="p${c} ${c}d${p.dateDiff ? ' dif' : ''}${p.newer === c ? ' newer' : ''}"${p.newer === c ? ' title="Этот файл новее"' : ''}>${fmtDate(x.m)}</div>`
     : `<div class="p${c} ${c}n none"></div><div class="p${c} ${c}s none"></div><div class="p${c} ${c}d none"></div>`;
   const tip = SYM_TIP[p.status] + (p.reason ? ': ' + p.reason + (p.dateDiff && p.dd ? ' (' + fmtDelta(p.dd) + ')' : '') : '') +
-    (p.status === 'chg' ? (p.newer ? ` — новее ${p.newer.toUpperCase()}` : ' — даты одинаковые, какой новее — не определить') : '');
+    (p.status === 'chg' ? (p.newer ? ` — новее ${p.newer.toUpperCase()}` : ' — даты одинаковые, какой новее — не определить') : '') +
+    (p.cnt === 'eq' ? ' — содержимое проверено' : p.cnt === 'date' ? ' — содержимое одинаковое, отличается только дата' : '');
   const tipFull = (a && b && a.p !== b.p ? `A: ${a.p}\nB: ${b.p}` : (b || a).p) + ' — ' + tip + (p.note ? '\n' + p.note : '');
   return `<div class="vr t st-${p.status}" title="${esc(tipFull)}">` + side(a, 'a') +
     `<div class="mid">${p.newer === 'a' ? '<span class="nwa">◀ A новее</span>' : ''}${SYM[p.status]}` +
-    (p.newer === 'b' ? '<span class="nwb">B новее ▶</span>' : p.reason && !p.newer ? `<span class="why">${SHORT_WHY[p.reason] || ''}</span>` : '') + `</div>` +
+    (p.newer === 'b' ? '<span class="nwb">B новее ▶</span>' : p.reason && !p.newer ? `<span class="why">${SHORT_WHY[p.reason] || ''}</span>` : p.cnt === 'date' ? '<span class="why">только дата</span>' : '') + `</div>` +
     side(b, 'b') + '</div>';
 }
 function rowHTML(r, i) {
@@ -2195,11 +2255,12 @@ function rowHTML(r, i) {
   }
   if (settings.view !== 'list') return rowTwo(r.pr, i);
   const p = r.pr, a = p.a, b = p.b;
-  const tip = (b || a).p + (p.reason ? ' — отличается: ' + p.reason : '');
+  const tip = (p.status === 'ren' ? `A: ${a.p}\nB: ${b.p} — то же содержимое` : (b || a).p + (p.reason ? ' — отличается: ' + p.reason : '')) +
+    (p.cnt === 'eq' ? ' — содержимое проверено' : p.cnt === 'date' ? ' — содержимое одинаковое, отличается только дата' : '');
   return `<div class="vr f st-${p.status}" title="${esc(tip)}">` +
     `<div class="stc">${STATUS[p.status]}${p.reason ? ` <span class="muted" style="font-weight:400">(${p.reason})</span>` : ''}${p.newer ? ` <span class="nwt">новее ${p.newer.toUpperCase()}</span>` : ''}</div>` +
     (settings.thumbs ? `<div class="nm"><span class="thb" data-i="${i}" data-s="a"></span><span class="thb" data-i="${i}" data-s="b"></span><span class="nt" data-full="${esc(p.name)}">${esc(p.name)}</span></div>`
-      : `<div class="nm" data-full="${esc(p.name)}">${esc(p.name)}</div>`) +
+      : `<div class="nm" data-full="${esc(p.status === 'ren' ? splitPath(a.p).name + ' → ' + p.name : p.name)}">${esc(p.status === 'ren' ? splitPath(a.p).name + ' → ' + p.name : p.name)}</div>`) +
     `<div class="num sa${p.sizeDiff ? ' dif' : ''}">${a ? num(a.s) : ''}</div>` +
     `<div class="num sb${p.sizeDiff ? ' dif' : ''}">${b ? num(b.s) : '' }</div>` +
     `<div class="da${p.dateDiff ? ' dif' : ''}${p.newer === 'a' ? ' newer' : ''}">${a ? fmtDate(a.m) : ''}</div>` +
@@ -2312,7 +2373,7 @@ function renderDiag() {
   ];
   const cnt = B.map(() => [0, 0]);
   for (const p of CMP.pairs) {
-    if (!p.a || !p.b) continue;
+    if (!p.a || !p.b || p.status === 'ren') continue;
     const i = B.findIndex(([, f]) => f(p.dd));
     cnt[i][p.a.s === p.b.s ? 0 : 1]++;
   }
@@ -2460,6 +2521,7 @@ const TDB = {
 
 // Файл по пути внутри выбранной папки
 async function fileOf(s, p) {
+  if (s.snap) throw new Error('в снимке только список файлов');
   if (s.fileMap) { const f = s.fileMap.get(p); if (!f) throw new Error('файл не найден'); return f; }
   if (!s.handle) throw new Error('папка закрыта');
   if (!s.dirCache || s.dirCache.h !== s.handle) s.dirCache = { h: s.handle, m: new Map() };
@@ -2472,6 +2534,310 @@ async function fileOf(s, p) {
     dir = d;
   }
   return (await dir.getFileHandle(name)).getFile();
+}
+
+
+/* =====================================================================
+   ЭТАП 3. Отпечатки содержимого, проверка содержимого, снимки папок
+   ===================================================================== */
+// Отпечаток файла: SHA-256 от кусков по 8 МБ, затем SHA-256 от их отпечатков (первые 16 байт, hex).
+// Файл читается кусками — большие файлы не грузятся в память целиком.
+const HASH_CHUNK = 8 << 20;
+async function hashFile(file, isCancelled, onBytes) {
+  const n = Math.max(1, Math.ceil(file.size / HASH_CHUNK));
+  const all = new Uint8Array(n * 32);
+  for (let k = 0; k < n; k++) {
+    if (isCancelled && isCancelled()) return null;
+    const buf = await file.slice(k * HASH_CHUNK, (k + 1) * HASH_CHUNK).arrayBuffer();
+    all.set(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), k * 32);
+    if (onBytes) onBytes(buf.byteLength);
+  }
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', all));
+  return Array.from(d.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+}
+const hk = f => f.p + '\u0001' + f.s + '\u0001' + f.m;          // ключ отпечатка: путь, размер, дата
+function hashOf(side, f) { return side.snap ? (f.h || null) : (side.hashes.get(hk(f)) || null); }
+
+// Проверка содержимого включается кнопкой; дальше применяется при каждом пересчёте (по запомненным отпечаткам)
+const CONTENT = { on: false };
+let CNT_JOB = null;
+function contentReset() { CONTENT.on = false; if (CNT_JOB) CNT_JOB.cancel = true; }
+const sizeOnly = p => p.a && p.b && p.a.s === p.b.s && (p.status === 'same' || (p.status === 'chg' && !p.sizeDiff));
+// Что нужно прочитать: пары одного размера и «только в A / только в B», у которых есть файл того же размера на другой стороне
+function contentTodo(C) {
+  const out = [], seen = new Set();
+  const add = (side, f) => {
+    if (side.snap || hashOf(side, f)) return;
+    const k = side.id + hk(f); if (seen.has(k)) return; seen.add(k); out.push({ side, f });
+  };
+  const sizesA = new Map(), sizesB = new Map();
+  for (const p of C.pairs) {
+    if (p.cnt) continue;
+    if (sizeOnly(p)) { add(S.A, p.a); add(S.B, p.b); }
+    else if (p.status === 'del') sizesA.set(p.a.s, (sizesA.get(p.a.s) || []).concat(p.a));
+    else if (p.status === 'new') sizesB.set(p.b.s, (sizesB.get(p.b.s) || []).concat(p.b));
+  }
+  for (const [sz, la] of sizesA) {
+    const lb = sizesB.get(sz); if (!lb) continue;
+    // со снимком без отпечатков пару не найти — читать живую сторону незачем
+    if (!(S.A.snap && !S.A.snap.hashed)) la.forEach(f => add(S.A, f));
+    if (!(S.B.snap && !S.B.snap.hashed)) lb.forEach(f => add(S.B, f));
+  }
+  return out;
+}
+const contentPossible = () => !sides.some(x => x.snap && !x.snap.hashed);
+function applyContent(C) {
+  const cnt = { eq: 0, dif: 0, date: 0, ren: 0 };
+  for (const p of C.pairs) {
+    if (!sizeOnly(p)) continue;
+    const ha = hashOf(S.A, p.a), hb = hashOf(S.B, p.b);
+    if (!ha || !hb) continue;
+    if (ha === hb) {
+      if (p.status === 'chg') { p.status = 'same'; p.reason = ''; p.newer = ''; p.cnt = 'date'; cnt.date++; }
+      else { p.cnt = 'eq'; }
+      cnt.eq++;
+    } else {
+      p.status = 'chg'; p.cnt = 'diff'; p.reason = p.dateDiff ? 'дата, содержимое' : 'содержимое'; cnt.dif++;
+    }
+  }
+  // тот же файл под другим именем: «только в A» + «только в B» с одинаковым отпечатком и размером
+  const byH = new Map();
+  for (const p of C.pairs) if (p.status === 'del') {
+    const h = hashOf(S.A, p.a); if (!h) continue;
+    const k = h + '|' + p.a.s; if (!byH.has(k)) byH.set(k, []); byH.get(k).push(p);
+  }
+  const drop = new Set();
+  if (byH.size) for (const q of C.pairs) if (q.status === 'new') {
+    const h = hashOf(S.B, q.b); if (!h) continue;
+    const L = byH.get(h + '|' + q.b.s); if (!L || !L.length) continue;
+    const d = L.shift(); drop.add(d);
+    q.a = d.a; q.status = 'ren'; q.reason = 'другое имя'; q.conf = 'content'; q.cnt = 'ren';
+    q.pathL = (q.b.p + '\n' + q.a.p).toLowerCase();
+    cnt.ren++;
+  }
+  if (drop.size) C.pairs = C.pairs.filter(p => !drop.has(p));
+  const c = C.counts; for (const k in c) c[k] = 0;
+  for (const p of C.pairs) c[p.status]++;
+  cnt.todo = contentTodo(C).length;
+  C.cnt = cnt;
+}
+const TIP_CNT = 'Читает файлы целиком и сравнивает содержимое: пары одинакового размера, а также «Только в A» и «Только в B» одного размера — так находится тот же файл под другим именем («Переименованы»). Файлы разного размера не читаются — они и так разные. Для больших папок на сервере может быть долго. Файлы не изменяются.';
+function renderContentBar() {
+  const box = document.getElementById('cntBar');
+  if (!CMP) { box.innerHTML = ''; return; }
+  if (CNT_JOB) {
+    const j = CNT_JOB;
+    box.innerHTML = `<div class="bar"><div style="width:${(j.totalBytes ? j.bytes / j.totalBytes * 100 : j.done / Math.max(1, j.total) * 100).toFixed(1)}%"></div></div>` +
+      `<span class="muted" id="cntProg">Проверено файлов ${num(j.done)} из ${num(j.total)} · ${fmtSize(j.bytes)} из ${fmtSize(j.totalBytes)}</span> <button class="small" id="cntCancel">Отмена</button>`;
+    document.getElementById('cntCancel').onclick = () => { j.cancel = true; };
+    return;
+  }
+  const info = `<button class="info" type="button" data-tip="${esc(TIP_CNT)}">i</button>`;
+  if (!contentPossible()) { box.innerHTML = `<span class="muted">Снимок сохранён без содержимого — проверить содержимое нельзя</span> ${info}`; return; }
+  const todo = CONTENT.on ? CMP.cnt.todo : contentTodo(CMP).length;
+  let h = '';
+  if (CONTENT.on) {
+    const c = CMP.cnt;
+    h = 'Содержимое: ' + [`<span class="ok">${num(c.eq)} ${plur(c.eq, 'совпал', 'совпали', 'совпали')}</span>`,
+      c.date ? `из них ${num(c.date)} — только дата другая` : '',
+      c.dif ? `<span class="bad">${num(c.dif)} ${plur(c.dif, 'отличается', 'отличаются', 'отличаются')} при том же размере</span>` : '',
+      c.ren ? `<span class="ren">${num(c.ren)} — то же содержимое под другим именем</span>` : '',
+      CNT_ERR ? `не прочитано ${num(CNT_ERR)}` : ''].filter(Boolean).join(' · ');
+  }
+  if (!CONTENT.on || todo) h += ` <button class="small primary" id="btnContent">${CONTENT.on ? `Проверить ещё ${num(todo)}` : 'Проверить содержимое'}</button>`;
+  box.innerHTML = h + ' ' + info;
+  const b = document.getElementById('btnContent'); if (b) b.onclick = runContent;
+}
+let CNT_ERR = 0;
+async function runContent() {
+  if (!CMP || CNT_JOB) return;
+  const todo = contentTodo(CMP);
+  for (const x of sides) if (x.handle && todo.some(t => t.side === x) && !(await permOrMsg(x, x.handle))) return;
+  const j = CNT_JOB = { cancel: false, done: 0, total: todo.length, bytes: 0, totalBytes: todo.reduce((a, t) => a + t.f.s, 0), errors: 0 };
+  log(`Проверка содержимого: файлов ${num(j.total)}, ${fmtSize(j.totalBytes)}`);
+  const t0 = performance.now();
+  renderContentBar();
+  let raf = 0;
+  const tick = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (CNT_JOB === j) renderContentBar(); }); };
+  let i = 0;
+  const worker = async () => {
+    while (!j.cancel && i < todo.length) {
+      const t = todo[i++];
+      try {
+        const f = await fileOf(t.side, t.f.p);
+        const h = await hashFile(f, () => j.cancel, n => { j.bytes += n; tick(); });
+        if (h) t.side.hashes.set(hk(t.f), h);
+      } catch (e) { j.errors++; log(`Содержимое: ${t.side.id}: ${t.f.p} — не прочитан: ${e.message}`); }
+      j.done++; tick();
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  CNT_JOB = null; CNT_ERR = j.errors;
+  log(`Проверка содержимого ${j.cancel ? 'остановлена' : 'завершена'}: ${num(j.done)} из ${num(j.total)}, ${fmtTime(performance.now() - t0)}, ошибок ${j.errors}`);
+  CONTENT.on = true;
+  recompute();
+}
+
+/* --- Снимки: хранятся в IndexedDB 'sravnenie-snaps'; файл снимка — JSON (format: 'sravnenie-snap') --- */
+const SNAPS = {
+  db: null,
+  open() {
+    if (!this.db) this.db = new Promise((res, rej) => {
+      const r = indexedDB.open('sravnenie-snaps', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this.db;
+  },
+  async tx(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('snaps', mode); const st = t.objectStore('snaps');
+      let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  all() { return this.tx('readonly', st => st.getAll()); },
+  get(id) { return this.tx('readonly', st => st.get(id)); },
+  put(x) { return this.tx('readwrite', st => st.put(x)); },
+  del(id) { return this.tx('readwrite', st => st.delete(id)); }
+};
+const snapSize = x => { let n = 0; for (const f of x.files) n += f.s; return n; };
+const snapStamp = ms => { const d = new Date(ms), z = v => String(v).padStart(2, '0'); return `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function unsnap(s) {
+  if (s.snap) { s.snap = null; s.el.classList.remove('snap'); s.q('snapb').hidden = true; }
+  s.hashes = new Map();
+  if (s === S.A || s === S.B) contentReset();
+}
+function useSnap(snap, id) {
+  const s = S[id];
+  clearSide(s); s.treePath = null;
+  s.snap = snap; s.el.classList.add('snap');
+  s.result = { files: snap.files, dirs: snap.dirs || 0, skippedDirs: 0, skippedFiles: 0, errors: [], tTotal: 0, mode: 'снимок',
+    root: snap.root || snap.name, when: snap.when, scanMasks: snap.masks || [] };
+  s.q('name').textContent = snap.name;
+  const st = snapStamp(snap.when).split(' ');
+  const sb = s.q('snapb'); sb.hidden = false; sb.title = 'Снимок от ' + snapStamp(snap.when) + (snap.hashed ? ', с содержимым' : '');
+  sb.innerHTML = `снимок ${st[0].slice(0, 5)}<span class="stm">${st[0].slice(5)} ${st[1]}</span>`;   // на телефоне — только «дд.мм»
+  s.q('snaph').textContent = snap.hashed ? ', с содержимым' : '';
+  log(`${id}: открыт снимок «${snap.name}» от ${snapStamp(snap.when)} — файлов ${num(snap.files.length)}${snap.hashed ? ', с содержимым' : ''}`);
+  renderStats(s); updateRelation(); refreshButtons(); drawTree(id);
+}
+// Сохранить снимок
+let SNAP_SIDE = null, SNAP_JOB = null, SNAP_LAST = null;
+function openSnapSave(s) {
+  if (!s.result || s.snap) return;
+  SNAP_SIDE = s; SNAP_LAST = null;
+  document.getElementById('snapName').value = s.result.root || s.id;
+  document.getElementById('snapHash').checked = false;
+  let size = 0; for (const f of s.result.files) size += f.s;
+  document.getElementById('snapWhat').textContent = `${s.id}: ${num(s.result.files.length)} ${plur(s.result.files.length, 'файл', 'файла', 'файлов')} · ${fmtSize(size)}`;
+  document.querySelector('#winSnapSave .snapform').hidden = false;
+  document.getElementById('snapProg').hidden = true; document.getElementById('snapDone').hidden = true;
+  document.getElementById('snapErr').innerHTML = '';
+  openWin('winSnapSave');
+}
+async function snapSave() {
+  const s = SNAP_SIDE; if (!s || !s.result || SNAP_JOB) return;
+  const name = document.getElementById('snapName').value.trim() || s.result.root || s.id;
+  const hashed = document.getElementById('snapHash').checked;
+  const files = s.result.files.map(f => ({ p: f.p, s: f.s, m: f.m }));
+  if (hashed) {
+    if (s.handle && !(await permOrMsg(s, s.handle))) { document.getElementById('snapErr').innerHTML = '<div class="msg warn">Нет доступа к папке — см. сообщение у папки.</div>'; return; }
+    const j = SNAP_JOB = { cancel: false, done: 0, bytes: 0, total: files.length, totalBytes: files.reduce((a, f) => a + f.s, 0), errors: 0 };
+    document.querySelector('#winSnapSave .snapform').hidden = true;
+    const pg = document.getElementById('snapProg'); pg.hidden = false;
+    const bar = pg.querySelector('.bar > div'), txt = document.getElementById('snapProgT');
+    let raf = 0;
+    const tick = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0;
+      bar.style.width = (j.totalBytes ? j.bytes / j.totalBytes * 100 : j.done / Math.max(1, j.total) * 100).toFixed(1) + '%';
+      txt.textContent = `Читаю файлы: ${num(j.done)} из ${num(j.total)} · ${fmtSize(j.bytes)} из ${fmtSize(j.totalBytes)}`; }); };
+    tick();
+    let i = 0;
+    const worker = async () => {
+      while (!j.cancel && i < files.length) {
+        const f = files[i++];
+        try {
+          let h = s.hashes.get(hk(f));
+          if (!h) { h = await hashFile(await fileOf(s, f.p), () => j.cancel, n => { j.bytes += n; tick(); }); if (h) s.hashes.set(hk(f), h); }
+          else { j.bytes += f.s; }
+          if (h) f.h = h;
+        } catch (e) { j.errors++; log(`Снимок: ${f.p} — не прочитан: ${e.message}`); }
+        j.done++; tick();
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    SNAP_JOB = null; pg.hidden = true;
+    if (j.cancel) { document.querySelector('#winSnapSave .snapform').hidden = false; log('Снимок: сохранение отменено'); return; }
+    if (j.errors) document.getElementById('snapErr').innerHTML = `<div class="msg warn">Не прочитано файлов: ${num(j.errors)} — у них в снимке нет отпечатка (подробности в «Журнале»).</div>`;
+  }
+  const snap = { format: 'sravnenie-snap', v: 1, id: 'snap-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, root: s.result.root, when: Date.now(), dirs: s.result.dirs || 0, masks: s.result.scanMasks || [], hashed, files };
+  try { await SNAPS.put(snap); }
+  catch (e) { document.getElementById('snapErr').innerHTML = `<div class="msg err">Не удалось сохранить снимок: ${esc(e.message || e.name)}</div>`; document.querySelector('#winSnapSave .snapform').hidden = false; return; }
+  SNAP_LAST = snap;
+  log(`Снимок «${name}» сохранён: ${num(files.length)} файлов${hashed ? ', с содержимым' : ''}`);
+  document.querySelector('#winSnapSave .snapform').hidden = true;
+  document.getElementById('snapDoneT').textContent = `Снимок «${name}» сохранён: ${num(files.length)} ${plur(files.length, 'файл', 'файла', 'файлов')}${hashed ? ', с содержимым' : ''}. Открыть его: «⋯ → Открыть снимок…».`;
+  document.getElementById('snapDone').hidden = false;
+}
+function snapDownload(snap) {
+  const safe = String(snap.name).replace(/[\\/:*?"<>|]/g, '_');
+  downloadText(`снимок_${safe}_${snapStamp(snap.when).replace(/[.: ]/g, '-')}.json`, JSON.stringify(snap), 'application/json');
+  log(`Снимок «${snap.name}» выгружен в файл`);
+}
+// Список снимков
+async function openSnapList(s) {
+  SNAP_SIDE = s;
+  document.getElementById('snapFileMsg').textContent = '';
+  await renderSnapList();
+  openWin('winSnaps');
+}
+async function renderSnapList() {
+  const box = document.getElementById('snapList');
+  let list = [];
+  try { list = await SNAPS.all(); } catch (e) { box.innerHTML = `<div class="msg err">Не удалось прочитать снимки: ${esc(e.message || e.name)}</div>`; return; }
+  list.sort((x, y) => y.when - x.when);
+  box.innerHTML = list.length ? list.map(x => `<div class="sr" data-id="${esc(x.id)}"><div><b>${esc(x.name)}</b><div class="m">${snapStamp(x.when)} · ${num(x.files.length)} ${plur(x.files.length, 'файл', 'файла', 'файлов')} · ${fmtSize(snapSize(x))}${x.hashed ? ' · с содержимым' : ''}${x.from === 'file' ? ' · из файла' : ''}</div></div>` +
+    `<div class="bt"><button class="small primary" data-s="A">Как A</button><button class="small primary" data-s="B">Как B</button><button class="small" data-s="dl">Скачать</button><button class="small" data-s="del" title="Удалить снимок">✕</button></div></div>`).join('')
+    : '<div class="muted" style="padding:8px 0">Снимков пока нет. Сохранить: «⋯ → Сохранить снимок…» у выбранной папки.</div>';
+}
+function initSnaps() {
+  document.getElementById('snapGo').onclick = snapSave;
+  document.getElementById('snapCancel').onclick = () => { if (SNAP_JOB) SNAP_JOB.cancel = true; };
+  document.getElementById('snapOk').onclick = closeWins;
+  document.getElementById('snapDl').onclick = () => { if (SNAP_LAST) snapDownload(SNAP_LAST); };
+  document.getElementById('snapName').addEventListener('keydown', e => { if (e.key === 'Enter') snapSave(); });
+  document.getElementById('snapList').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-s]'); if (!b) return;
+    const id = b.closest('.sr').dataset.id;
+    const snap = await SNAPS.get(id); if (!snap) { renderSnapList(); return; }
+    const act = b.dataset.s;
+    if (act === 'A' || act === 'B') { closeWins(); useSnap(snap, act); return; }
+    if (act === 'dl') { snapDownload(snap); return; }
+    if (act === 'del') {
+      if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = 'Удалить?'; return; }
+      await SNAPS.del(id); log(`Снимок «${snap.name}» удалён`); renderSnapList();
+    }
+  });
+  const inp = document.getElementById('snapFile');
+  document.getElementById('snapFromFile').onclick = () => inp.click();
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    const msg = document.getElementById('snapFileMsg');
+    try {
+      const x = JSON.parse(await f.text());
+      if (!x || x.format !== 'sravnenie-snap' || !Array.isArray(x.files)) throw new Error('это не файл снимка');
+      x.files = x.files.filter(r => r && typeof r.p === 'string').map(r => ({ p: r.p, s: +r.s || 0, m: +r.m || 0, ...(r.h ? { h: String(r.h) } : {}) }));
+      x.id = x.id || 'snap-' + Date.now().toString(36); x.when = +x.when || f.lastModified; x.name = String(x.name || f.name); x.from = 'file'; x.hashed = !!x.hashed;
+      await SNAPS.put(x);
+      msg.textContent = `Добавлен: «${x.name}»`; log(`Снимок «${x.name}» загружен из файла ${f.name}`);
+      renderSnapList();
+    } catch (e) { msg.textContent = 'Не удалось открыть: ' + e.message; log('Снимок из файла: ' + e.message); }
+  };
+  // закрыли окно сохранения во время чтения — остановить
+  const w = document.getElementById('winSnapSave');
+  new MutationObserver(() => { if (w.hidden && SNAP_JOB) SNAP_JOB.cancel = true; }).observe(w, { attributes: true, attributeFilter: ['hidden'] });
 }
 
 // Фоновые потоки
@@ -2771,8 +3137,10 @@ function buildReport() {
     '');
   L.push('Исключения: ' + (activeMasks().join(', ') || 'нет'));
   L.push(`Вложенные папки: A — ${settings.flatA ? 'не учитываются' : 'учитываются'}, B — ${settings.flatB ? 'не учитываются' : 'учитываются'}`);
-  const SHOWN = { del: 'только в A', same: 'идентичны', chg: 'изменены', amb: 'неоднозначно', new: 'только в B' };
-  L.push('Показаны: ' + ['del', 'same', 'chg', 'amb', 'new'].filter(k => view.st[k] && (k !== 'amb' || (CMP && CMP.counts.amb))).map(k => SHOWN[k]).join(', '));
+  const SHOWN = { del: 'только в A', same: 'идентичны', chg: 'изменены', amb: 'неоднозначно', ren: 'переименованы', new: 'только в B' };
+  L.push('Показаны: ' + ['del', 'same', 'chg', 'amb', 'ren', 'new'].filter(k => view.st[k] && ((k !== 'amb' && k !== 'ren') || (CMP && CMP.counts[k]))).map(k => SHOWN[k]).join(', '));
+  for (const x of sides) if (x.snap) L.push(`${x.id} — снимок «${x.snap.name}» от ${fmtDate(x.snap.when)}${x.snap.hashed ? ', с содержимым' : ''}`);
+  if (CMP && CMP.cnt && CONTENT.on) L.push(`Содержимое: совпали ${CMP.cnt.eq}, отличаются ${CMP.cnt.dif}, только дата другая ${CMP.cnt.date}, переименованы ${CMP.cnt.ren}, не проверено ${CMP.cnt.todo}`);
   if (CMP) { const offT = CMP.exts.filter(([e]) => extIsOff(e)).map(([e]) => extLabel(e)); if (offT.length) L.push('Не сравниваются типы: ' + offT.join(', ')); }
   for (const s of sides) {
     const r = s.result;
@@ -2785,8 +3153,8 @@ function buildReport() {
   if (CMP) {
     const c = CMP.counts;
     L.push('');
-    L.push(`--- Итог: идентичны ${c.same}, изменены ${c.chg}, только в B ${c.new}, только в A ${c.del}` + (c.amb ? `, неоднозначно ${c.amb}` : ''));
-    for (const st of ['chg', 'amb', 'new', 'del']) {
+    L.push(`--- Итог: идентичны ${c.same}, изменены ${c.chg}, только в B ${c.new}, только в A ${c.del}` + (c.amb ? `, неоднозначно ${c.amb}` : '') + (c.ren ? `, переименованы ${c.ren}` : ''));
+    for (const st of ['chg', 'amb', 'ren', 'new', 'del']) {
       const arr = CMP.pairs.filter(p => p.status === st).sort((x, y) => collator.compare(x.pathL, y.pathL));
       if (!arr.length) continue;
       L.push(`${STATUS[st]} (${arr.length}):`);
@@ -2927,6 +3295,8 @@ for (const s of sides) {
     layerClose('more-' + s.id);
   });
   s.btn('csv').onclick = () => { if (s.result) exportSideCsv(s); };
+  s.btn('snapSave').onclick = () => openSnapSave(s);
+  s.btn('snapOpen').onclick = () => openSnapList(s);
   s.btn('close').onclick = () => closeSide(s);
   s.btn('scan').onclick = () => scan(s);
   s.btn('cancel').onclick = () => { if (s.job) s.job.cancel(); };
@@ -2956,6 +3326,7 @@ initSettingsUI();
 initResultsUI();
 initPhoneTrees();
 initWins();
+initSnaps();
 initTips();
 initExcl();
 initFilterBar();

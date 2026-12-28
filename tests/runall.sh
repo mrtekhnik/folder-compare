@@ -7,5 +7,5 @@ run() { local n=$1; shift; out=$(timeout 300 node "$@" 2>&1); code=$?
 rm -rf /tmp/swroot && mkdir -p /tmp/swroot/folder-compare && cp -r /home/claude/fc-check/* /tmp/swroot/folder-compare/ && echo '<html></html>' > /tmp/swroot/blank.html
 run update update.test.js /home/claude/fc-check
 run sw-cache sw-cache.test.js /tmp/swroot 8771
-for t in layout flat trees folders pickbtn viaparent files two-panels phone thumbs filters newer tablefit rows actions back panel phone2 wins; do run $t $t.test.js; done
+for t in layout flat trees folders pickbtn viaparent files two-panels phone thumbs filters newer tablefit rows actions back panel phone2 wins stage3; do run $t $t.test.js; done
 echo "ИТОГО наборов с ошибками: $bad"
