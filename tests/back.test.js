@@ -36,6 +36,7 @@ async function run(label, ctxOpts) {
   await p.evaluate(() => { __drop('A', 'Проект'); __drop('B', 'Бэкап'); }); await p.waitForTimeout(500);
   await p.click('#btnCompare'); await p.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await p.waitForTimeout(300);
   const mobile = !!ctxOpts.isMobile;
+  if (mobile) await p.evaluate(() => document.getElementById('resultsCard').classList.add('filt'));   // «Типы» и «Во весь экран» на телефоне — в раскрытых «Фильтрах ▾» (их «Назад» — в phone2.test)
   // способ «назад»: телефон — жест «Назад» (history back), ПК — Esc
   const back = async () => { if (mobile) await p.goBack({ waitUntil: 'commit' }).catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(250); };
   const other = async () => { if (mobile) await p.keyboard.press('Escape'); else await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(250); };
@@ -69,11 +70,12 @@ async function run(label, ctxOpts) {
     await p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))); await p.waitForTimeout(200); await p.mouse.click(5, 5); await p.waitForTimeout(250);
     check(!(await vis(p, '#pvDlg')) && (await st(p)).depth === 0, 'щелчок мимо просмотра — закрывает');
   }
-  await tap('#menuBtn'); await p.mouse.click(300, 600); await p.waitForTimeout(250);
+  await tap('#menuBtn'); await p.$eval('#resultsCard h2', e => e.scrollIntoView({ block: 'center' })).catch(() => {}); { const r = await p.$eval('#resultsCard h2', e => { const b = e.getBoundingClientRect(); return [b.left + 5, b.top + b.height / 2]; }); await p.mouse.click(r[0], r[1]); } await p.waitForTimeout(250);   // мимо меню — по заголовку, ничего не нажимая
   check(!(await vis(p, '#menu')) && (await st(p)).depth === 0, 'щелчок мимо меню — закрывает');
   await tap('#menuBtn'); await tap('[data-m="rep"]');
-  check(!(await vis(p, '#menu')) && (await st(p)).depth === 0 && await vis(p, '#reportBox'), 'пункт меню — меню закрыто, действие выполнено');
-  await p.click('#btnReportClose');
+  check(!(await vis(p, '#menu')) && (await st(p)).depth === 1 && await vis(p, '#winRep'), 'пункт меню — меню сменилось окном (один уровень)');
+  await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(300);
+  check(!(await vis(p, '#winRep')) && (await st(p)).depth === 0, '«Назад» закрывает окно отчёта');
   console.log('Вложенные уровни');
   await tap('#side-B [data-act="more"]'); await tap('#side-B [data-act="inA"]'); await p.waitForTimeout(200);
   await tap('#treeDlg .list button'); await tap('#treeDlg .list button');
@@ -88,7 +90,7 @@ async function run(label, ctxOpts) {
   check(!(await vis(p, '#treeDlg')) && (await st(p)).depth === 0, '«Отмена» из глубины — закрыты все уровни разом');
   await p.$eval('#viewBar', e => e.scrollIntoView()); await tap('#btnFull');
   await p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))); await p.waitForTimeout(250);
-  s = await st(p); check(s.depth === 2 && s.layers === 'full>pv', 'во весь экран + просмотр — два уровня');
+  s = await st(p); console.log('        ', JSON.stringify(s)); check(s.depth === 2 && s.layers === 'full>pv', 'во весь экран + просмотр — два уровня');
   await back(); check(!(await vis(p, '#pvDlg')) && await vis(p, '#resultsCard.full'), '«Назад» — закрыт просмотр, «Во весь экран» остался');
   await p.evaluate(() => openPreview(V.rows.findIndex(r => r.t === 'f'))); await p.waitForTimeout(250); await tap('#pvClose');
   check(!(await vis(p, '#pvDlg')) && await vis(p, '#resultsCard.full') && (await st(p)).depth === 1, '«Закрыть» в просмотре не трогает «Во весь экран»');

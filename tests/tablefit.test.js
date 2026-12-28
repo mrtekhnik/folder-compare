@@ -22,7 +22,7 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
     const p = await b.newPage({ viewport: { width: W, height: H } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
     check(await p.evaluate(() => settings.tableScroll === 'page' && document.querySelector('input[name="tScroll"][value="page"]').checked), 'по умолчанию прокрутка — вместе со страницей');
-    await p.evaluate(() => { document.getElementById('settingsCard').open = true; }); await p.check('input[name="tScroll"][value="own"]'); await p.evaluate(() => { document.getElementById('settingsCard').open = false; });
+    await p.evaluate(() => { openWin('winSet'); }); await p.check('input[name="tScroll"][value="own"]'); await p.evaluate(() => { closeWins(); });
     await feed(p); await p.waitForFunction(() => typeof CMP !== 'undefined' && CMP); await p.waitForTimeout(300);
     await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.waitForTimeout(200);
     let g = await geo(p); console.log('       ', JSON.stringify(g));
@@ -46,8 +46,8 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
     await p.click('#btnFull'); await p.click('#btnFull'); check(!(await geo(p)).full, 'кнопка тоже возвращает обычный вид');
     if (W === 1500) {
       console.log('  Прокрутка вместе со страницей');
-      await p.evaluate(() => { document.getElementById('settingsCard').open = true; });
-      await p.check('input[name="tScroll"][value="page"]'); await p.evaluate(() => { document.getElementById('settingsCard').open = false; }); await p.waitForTimeout(200);
+      await p.evaluate(() => { openWin('winSet'); });
+      await p.check('input[name="tScroll"][value="page"]'); await p.evaluate(() => { closeWins(); }); await p.waitForTimeout(200);
       g = await geo(p);
       const total = await p.evaluate(() => V.off[V.rows.length]);
       check(Math.abs(g.vpH - total) <= 2, `таблица целиком на странице: высота ${g.vpH} = всем строкам ${total}`);
@@ -65,7 +65,7 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
       await p.click('#btnFull');
       await p.reload(); await p.waitForTimeout(300);
       check(await p.isChecked('input[name="tScroll"][value="page"]'), 'выбор прокрутки запоминается');
-      await p.evaluate(() => { document.getElementById('settingsCard').open = true; }); await p.check('input[name="tScroll"][value="own"]');
+      await p.evaluate(() => { openWin('winSet'); }); await p.check('input[name="tScroll"][value="own"]');
     }
     check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs.join(' | ') : ''));
     await p.close();
@@ -76,6 +76,7 @@ const geo = p => p.evaluate(() => { const vp = document.getElementById('vp').get
   await m.$eval('#resultsCard', e => e.scrollIntoView()); await m.waitForTimeout(200);
   let g = await geo(m); console.log("       ", JSON.stringify(g));
   check(g.wBottom <= g.ih && g.wBottom >= g.ih - 40, `таблица до низа экрана (${g.wBottom} из ${g.ih})`);
+  await m.evaluate(() => document.getElementById('resultsCard').classList.add('filt'));   // «Фильтры ▾» раскрыты
   await m.click('#btnFull'); await m.waitForTimeout(200); g = await geo(m);
   check(g.full && g.cW === g.iw && g.vpBottom <= g.ih && await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'во весь экран на телефоне без горизонтальной прокрутки');
   await m.screenshot({ path: '/home/claude/work/tablefit-phone.png' });

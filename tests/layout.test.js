@@ -1,32 +1,15 @@
-// Автотест 2.6: вид страницы (показ и порядок блоков), меню «Настройки», плашки по порядку панелей, цвет идентичных.
+// Автотест 2.6/4.0: блоки страницы (переход со старого вида), плашки по порядку панелей, цвет идентичных.
 const { chromium } = require('playwright'); const feed = require('./feed.js');
 let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ') + m); if (!c) fails++; };
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 1000 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
-  const order = () => p.$$eval('main > [id]', els => els.filter(e => ['foldersCard', 'settingsCard', 'resultsCard', 'diagCard', 'logCard'].includes(e.id)).map(e => e.id + (e.hidden ? '(скрыт)' : '')));
-  let o = await order(); console.log('       по умолчанию:', o.join(', '));
-  check(JSON.stringify(o) === JSON.stringify(['foldersCard', 'settingsCard', 'resultsCard', 'diagCard(скрыт)', 'logCard']), 'по умолчанию: Папки, Настройки, Результат, Диагностика (скрыта), Журнал');
-  check(!(await p.$('#sides.card')) && !(await p.$('#treesCard')) && !(await p.$('#actionsCard')) && !(await p.$('#btnCompare2')), 'старых блоков «Папки A и B», «Кнопки», «Дерево папок» нет — один блок «Папки»');
-  await p.click('#settingsCard summary');
-  const items = await p.$$eval('#layoutList .excl-item span', els => els.map(e => e.textContent));
-  check(items.length === 5 && items[0] === 'Папки', 'в настройках «Вид страницы» — 5 блоков: ' + items.join(', '));
-  check(await p.isDisabled('#layoutList .excl-item:nth-child(1) input') && await p.isDisabled('#layoutList .excl-item:nth-child(2) input'), '«Папки» и «Настройки» скрыть нельзя');
-  await p.click('#layoutList .excl-item:nth-child(5) input');          // скрыть «Журнал»
-  await p.click('#layoutList .excl-item:nth-child(3) [data-mv="-1"]');  // «Результат» выше «Настроек»
-  o = await order(); console.log('       после изменений:', o.join(', '));
-  check(JSON.stringify(o) === JSON.stringify(['foldersCard', 'resultsCard', 'settingsCard', 'diagCard(скрыт)', 'logCard(скрыт)']), '«Журнал» скрыт, «Результат» поднят выше «Настроек»');
-  await p.reload(); await p.waitForTimeout(300);
-  check(JSON.stringify(await order()) === JSON.stringify(o), 'вид страницы запоминается');
-  await p.evaluate(() => document.getElementById('settingsCard').open = false);
-  await p.click('#menuBtn'); await p.click('#menu [data-m="set"]'); await p.waitForTimeout(200);
-  check(await p.$eval('#settingsCard', e => e.open), 'меню ☰ → «Настройки» открывает настройки');
-  await p.click('#layoutReset'); await p.waitForTimeout(100);
-  check((await order()).join() === 'foldersCard,settingsCard,resultsCard,diagCard(скрыт),logCard', '«Порядок по умолчанию» возвращает исходный вид');
+  const order = () => p.$$eval('main > .card', els => els.map(e => e.id + (e.hidden ? '(скрыт)' : '')));
+  check((await order()).join() === 'foldersCard,resultsCard', 'на странице: Папки, Результат (Настройки и Журнал — в меню)');
   // переход со старого вида страницы (до 3.8)
-  await p.evaluate(() => { const k = 'folder-compare-settings-v1', x = JSON.parse(localStorage.getItem(k)); x.layout = [{ id: 'trees', on: true }, { id: 'sides', on: false }, { id: 'actions', on: true }, { id: 'settings', on: true }, { id: 'results', on: true }, { id: 'diag', on: false }, { id: 'log', on: true }]; localStorage.setItem(k, JSON.stringify(x)); });
+  await p.evaluate(() => { const k = 'folder-compare-settings-v1', x = JSON.parse(localStorage.getItem(k) || '{}'); x.layout = [{ id: 'trees', on: true }, { id: 'sides', on: false }, { id: 'actions', on: true }, { id: 'settings', on: true }, { id: 'results', on: false }, { id: 'diag', on: false }, { id: 'log', on: true }]; localStorage.setItem(k, JSON.stringify(x)); });
   await p.reload(); await p.waitForTimeout(300);
-  check((await order()).join() === 'foldersCard,settingsCard,resultsCard,diagCard(скрыт),logCard', 'старый сохранённый вид страницы переходит на новый блок «Папки»');
+  check((await order()).join() === 'foldersCard,resultsCard', 'старый сохранённый вид страницы (даже со скрытым «Результатом») — Папки и Результат');
   console.log('Плашки и цвет идентичных');
   const t = Date.UTC(2026, 11, 1, 9);
   await feed(p, 'A', 'A', [['same.pdf', 5, t], ['chg.pdf', 5, t], ['onlyA.pdf', 5, t]]);

@@ -132,7 +132,7 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
   const st2 = await states(p);
   const fromCache = await p.evaluate(() => ({ seq: THUMB.seq, pdf: PDFJS }));
   check(st2.filter(x => x.ok).length === st.filter(x => x.ok).length && fromCache.seq === 0 && !fromCache.pdf, `все из кэша: фоновые потоки и pdf.js не запускались (${dt2} мс)`);
-  await p.evaluate(() => { const c = document.getElementById('settingsCard'); c.open = true; });
+  await p.evaluate(() => { openWin('winSet'); });
   await p.waitForFunction(() => /в кэше: \d+/.test(document.getElementById('thInfo').textContent), null, { timeout: 5000 }).catch(() => {});
   const info = await p.textContent('#thInfo'); console.log('       ', info);
   check(+((info.match(/в кэше: (\d+)/) || [])[1]) >= 12, 'в Настройках видно, сколько миниатюр хранится');
@@ -142,6 +142,7 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
   check((await states(p)).filter(x => x.ok).length === st.filter(x => x.ok).length, 'после очистки миниатюры строятся заново');
 
   console.log('Вид «Список»');
+  await p.evaluate(() => closeWins()); await p.waitForTimeout(400);
   await p.click('#viewSeg [data-v="list"]'); await p.waitForTimeout(200); await settle(p);
   const ls = await p.$$eval('#vcontent .vr.f', els => els.map(e => e.querySelectorAll('.thb').length));
   check(ls.length === 13 && ls.every(n => n === 2), 'в списке у каждой строки две миниатюры (A и B)');
@@ -177,6 +178,7 @@ const states = p => p.$$eval('#vcontent .thb', els => els.map(e => {
   const m = await ctx.newPage(); const me = []; m.on('pageerror', e => me.push(e.message));
   await m.goto('http://localhost:8765/'); await m.waitForTimeout(300);
   await setup(m); await compare(m);
+  await m.evaluate(() => document.getElementById('resultsCard').classList.add('filt'));   // «Фильтры ▾» раскрыты
   if (!(await m.isChecked('#thumbs'))) await m.check('#thumbs');
   await settle(m);
   const mr = await m.$$eval('#vcontent .vr.t', els => els.map(e => ({ h: Math.round(e.getBoundingClientRect().height), fit: e.getBoundingClientRect().right <= innerWidth + 1 })));

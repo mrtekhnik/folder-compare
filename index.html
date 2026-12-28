@@ -109,6 +109,16 @@ button.info:hover{border-color:var(--accent);color:var(--accent)}
 .tn.sel .tname{font-weight:600}
 .tn .terr{color:#b91c1c;font-size:12px}
 .tmsg{padding:12px;color:var(--muted)}
+.win{position:fixed;inset:0;z-index:50;background:rgba(17,24,39,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px}
+.win[hidden]{display:none}
+.win.sub{background:transparent}
+.win .box{background:#fff;border-radius:10px;width:min(900px,100%);max-height:calc(100vh - 80px);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.win .wh{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.win .wh b{flex:1;font-size:16px}
+.win .wh .wback{font-size:16px;line-height:1;padding:2px 10px}
+.win .wb{overflow:auto;padding:4px 16px 16px}
+.win .set-grid{margin-top:0}
+#winRep textarea{width:100%;min-height:50vh}
 #treeDlg{position:fixed;inset:0;z-index:50;background:rgba(17,24,39,.35);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px}
 #treeDlg[hidden]{display:none}
 #treeDlg .box{background:#fff;border-radius:10px;width:min(640px,100%);max-height:calc(100vh - 120px);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -358,6 +368,8 @@ table.diag td.num{text-align:right}
   .vtable.thumbs .vr.t .an::before,.vtable.thumbs .vr.t .bn::before{content:none}
   .vtable.thumbs .vr.t .an.none::before{content:"A · нет";font-style:italic}
   .vtable.thumbs .vr.t .bn.none::before{content:"B · нет";font-style:italic}
+  .win{padding:0}
+  .win .box{border-radius:0;width:100%;height:100%;max-height:none}
   #pvDlg{padding:0}
   #pvDlg .box{border-radius:0}
   #pvDlg .pb2{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
@@ -375,6 +387,7 @@ table.diag td.num{text-align:right}
   <button class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" title="Меню">☰<span class="ml"> Меню</span></button>
   <div id="menu" hidden>
     <button data-m="set">Настройки</button>
+    <button data-m="log">Журнал</button>
     <button data-m="rep">Отчёт для чата</button>
     <button data-m="clear" class="ph-only">Закрыть все</button>
     <button data-m="up">Проверить обновления</button>
@@ -386,6 +399,68 @@ table.diag td.num{text-align:right}
   <div class="crumbs"></div>
   <div class="list"></div>
   <div class="foot"><button data-t="cancel">Отмена</button><button class="primary" data-t="pick" disabled>Выбрать</button></div>
+</div></div>
+<div class="win" id="winSet" hidden><div class="box">
+  <div class="wh"><button class="small wback" title="Назад (Esc)" hidden>‹</button><b>Настройки</b><button class="small wx" title="Закрыть">✕</button></div>
+  <div class="wb">
+    <div class="set-grid">
+      <div>
+        <h3>Критерии <button class="info" type="button" data-tip="«По файлам» — сначала тот же путь, иначе тот же файл в любой папке: подходит и для «проект ↔ бэкап», и для «пакет извещения ↔ проект». Даты, отличающиеся не больше допуска, считаются одинаковыми.">i</button></h3>
+        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px">
+          <span>Сопоставлять файлы:</span>
+          <label><input type="radio" name="cMatch" value="files"> по файлам</label>
+          <label><input type="radio" name="cMatch" value="path"> строго по пути</label>
+        </div>
+        <div class="row"><label><input type="checkbox" id="cSize"> Размер</label></div>
+        <div class="row"><label><input type="checkbox" id="cDate"> Дата изменения, допуск</label>
+          <input type="number" id="cTol" min="0" max="86400" step="1" style="width:80px"> <span class="muted">с</span></div>
+        <div class="row"><button class="small" id="btnDiag">Диагностика дат…</button></div>
+        <h3 style="margin-top:14px">Автосравнение <button class="info" type="button" data-tip="«При выборе папки» — сразу сканировать и сравнить, когда выбраны обе папки (сканируется только изменившаяся). «При возврате в окно» — перечитать папки, когда вы вернулись в приложение из другой программы (например, после сохранения в SolidWorks). Для больших папок на сервере может быть медленно.">i</button></h3>
+        <div class="row"><label><input type="checkbox" id="cAutoPick"> При выборе папки</label></div>
+        <div class="row"><label><input type="checkbox" id="cAutoBack"> При возврате в окно</label></div>
+        <h3 style="margin-top:14px">Прокрутка таблицы <button class="info" type="button" data-tip="«Вместе со страницей» — таблица целиком, панель и шапка прилипают к верху. «Своя» — таблица на высоту окна со своей прокруткой.">i</button></h3>
+        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей</label></div>
+        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя</label></div>
+      </div>
+      <div>
+        <h3>Исключения <button class="info" type="button" data-tip="Маска проверяется по имени каждой папки и каждого файла в пути: * — любые символы, ? — один символ, регистр не важен. Конкретные подпапки исключаются в «Папках»: «⋯ → Исключить подпапки…».">i</button></h3>
+        <div class="excl-list" id="exclList"></div>
+        <div class="row">
+          <input type="text" id="exclNew" placeholder="новая маска, например *.tmp" style="flex:1">
+          <button id="exclAdd" class="small">Добавить</button>
+        </div>
+        <div class="row"><button id="exclReset" class="small">Восстановить стандартные</button></div>
+        <h3 style="margin-top:14px">Обход</h3>
+        <div class="row">
+          <label>Потоков чтения <select id="setConc"><option>1</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
+          <label>Режим <select id="setMode"><option value="auto">фоновый (Web Worker)</option><option value="main">основной поток</option></select></label>
+        </div>
+        <h3 style="margin-top:14px">Миниатюры <button class="info" type="button" data-tip="Хранятся в браузере (IndexedDB) и повторно не строятся. Сами файлы не изменяются.">i</button></h3>
+        <div class="row"><span class="muted" id="thInfo">—</span><button class="small" id="thClear">Очистить миниатюры</button></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+<div class="win" id="winDiag" hidden><div class="box">
+  <div class="wh"><button class="small wback" title="Назад (Esc)" hidden>‹</button><b>Диагностика дат</b><button class="small wx" title="Закрыть">✕</button></div>
+  <div class="wb">
+    <div id="diag" class="muted">Появится после сравнения.</div>
+  </div>
+</div></div>
+<div class="win" id="winLog" hidden><div class="box">
+  <div class="wh"><button class="small wback" title="Назад (Esc)" hidden>‹</button><b>Журнал</b><button class="small wx" title="Закрыть">✕</button></div>
+  <div class="wb">
+    <div class="row"><button class="small" id="btnReport" title="Текст о текущем сравнении — для разбора замечаний в чате">Отчёт для чата</button></div>
+    <div id="log"></div>
+  </div>
+</div></div>
+<div class="win" id="winRep" hidden><div class="box">
+  <div class="wh"><button class="small wback" title="Назад (Esc)" hidden>‹</button><b>Отчёт для чата</b><button class="small wx" title="Закрыть">✕</button></div>
+  <div class="wb">
+    <p class="muted">Скопируйте этот текст и вставьте в чат с замечаниями.</p>
+    <div class="row"><button id="btnCopy">Скопировать</button><span id="copyState" class="muted"></span></div>
+    <textarea id="reportText" readonly></textarea>
+  </div>
 </div></div>
 <div id="tipPop" hidden></div>
 <div id="pvDlg" hidden><div class="box">
@@ -407,51 +482,6 @@ table.diag td.num{text-align:right}
       <button id="btnClear" disabled title="Закрыть обе папки и убрать результат (настройки и файлы не трогаются)">Закрыть все</button>
     </div>
   </div>
-
-  <details class="card" id="settingsCard">
-    <summary>Настройки сравнения</summary>
-    <div class="set-grid">
-      <div>
-        <h3>Критерии <button class="info" type="button" data-tip="«По файлам» — сначала тот же путь, иначе тот же файл в любой папке: подходит и для «проект ↔ бэкап», и для «пакет извещения ↔ проект». Даты, отличающиеся не больше допуска, считаются одинаковыми.">i</button></h3>
-        <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px">
-          <span>Сопоставлять файлы:</span>
-          <label><input type="radio" name="cMatch" value="files"> по файлам</label>
-          <label><input type="radio" name="cMatch" value="path"> строго по пути</label>
-        </div>
-        <div class="row"><label><input type="checkbox" id="cSize"> Размер</label></div>
-        <div class="row"><label><input type="checkbox" id="cDate"> Дата изменения, допуск</label>
-          <input type="number" id="cTol" min="0" max="86400" step="1" style="width:80px"> <span class="muted">с</span></div>
-        <h3 style="margin-top:14px">Автосравнение <button class="info" type="button" data-tip="«При выборе папки» — сразу сканировать и сравнить, когда выбраны обе папки (сканируется только изменившаяся). «При возврате в окно» — перечитать папки, когда вы вернулись в приложение из другой программы (например, после сохранения в SolidWorks). Для больших папок на сервере может быть медленно.">i</button></h3>
-        <div class="row"><label><input type="checkbox" id="cAutoPick"> При выборе папки</label></div>
-        <div class="row"><label><input type="checkbox" id="cAutoBack"> При возврате в окно</label></div>
-        <h3 style="margin-top:14px">Обход</h3>
-        <div class="row">
-          <label>Потоков чтения <select id="setConc"><option>1</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label>
-          <label>Режим <select id="setMode"><option value="auto">фоновый (Web Worker)</option><option value="main">основной поток</option></select></label>
-        </div>
-        <h3 style="margin-top:14px">Миниатюры <button class="info" type="button" data-tip="Хранятся в браузере (IndexedDB) и повторно не строятся. Сами файлы не изменяются.">i</button></h3>
-        <div class="row"><span class="muted" id="thInfo">—</span><button class="small" id="thClear">Очистить миниатюры</button></div>
-      </div>
-      <div>
-        <h3>Исключения <button class="info" type="button" data-tip="Маска проверяется по имени каждой папки и каждого файла в пути: * — любые символы, ? — один символ, регистр не важен. Конкретные подпапки исключаются в «Папках»: «⋯ → Исключить подпапки…».">i</button></h3>
-        <div class="excl-list" id="exclList"></div>
-        <div class="row">
-          <input type="text" id="exclNew" placeholder="новая маска, например *.tmp" style="flex:1">
-          <button id="exclAdd" class="small">Добавить</button>
-        </div>
-        <div class="row"><button id="exclReset" class="small">Восстановить стандартные</button></div>
-      </div>
-      <div>
-        <h3>Вид страницы <button class="info" type="button" data-tip="Какие блоки показывать и в каком порядке. «Настройки» открываются и из меню ☰.">i</button></h3>
-        <div class="excl-list" id="layoutList"></div>
-        <div class="row"><button id="layoutReset" class="small">Порядок по умолчанию</button></div>
-        <h3 style="margin-top:14px">Прокрутка таблицы <button class="info" type="button" data-tip="«Вместе со страницей» — таблица целиком, панель и шапка прилипают к верху. «Своя» — таблица на высоту окна со своей прокруткой.">i</button></h3>
-        <div class="row"><label><input type="radio" name="tScroll" value="page"> вместе со страницей</label></div>
-        <div class="row"><label><input type="radio" name="tScroll" value="own"> своя</label></div>
-      </div>
-    </div>
-  </details>
-
 
   <div class="card" id="resultsCard">
     <h2>Результат сравнения</h2>
@@ -485,22 +515,6 @@ table.diag td.num{text-align:right}
       </div>
     </div>
   </div>
-
-  <details class="card" id="diagCard">
-    <summary>Диагностика дат (для подбора допуска)</summary>
-    <div id="diag" class="muted" style="margin-top:8px">Появится после сравнения.</div>
-  </details>
-
-  <details class="card" id="logCard">
-    <summary>Журнал</summary>
-    <div class="row"><button class="small" id="btnReport" title="Текст о текущем сравнении — для разбора замечаний в чате">Отчёт для чата</button></div>
-    <div id="reportBox" hidden>
-      <p class="muted">Скопируйте этот текст и вставьте в чат с замечаниями.</p>
-      <div class="row"><button id="btnCopy">Скопировать</button><button id="btnReportClose">Закрыть отчёт</button><span id="copyState" class="muted"></span></div>
-      <textarea id="reportText" readonly></textarea>
-    </div>
-    <div id="log"></div>
-  </details>
 </main>
 
 <script>
@@ -519,7 +533,7 @@ function layerTop() { return LAYERS[LAYERS.length - 1]; }
 function layerOpen(name, close, drop) {
   if (LAYER_POP) return;                   // страховка: никогда не добавлять запись во время «Назад»
   if (LAYER_TO !== null) {                 // «Назад» ещё не завершился: открыть после него (иначе он снял бы новую запись)
-    LAYER_DEFER = () => layerOpen(name, close, drop); return;
+    LAYER_DEFER.push(() => layerOpen(name, close, drop)); return;   // очередь: два быстрых открытия не теряются
   }
   const top = layerTop();
   if (top && top.drop && (drop || name !== top.name)) {
@@ -535,7 +549,7 @@ function layerOpen(name, close, drop) {
 const layerIs = name => LAYERS.some(l => l.name === name);
 // Шаг назад уже запрошен, но popstate ещё не пришёл: повторный запрос на ту же глубину не отправляется
 // (иначе два «Назад» подряд вышли бы из приложения)
-let LAYER_TO = null, LAYER_DEFER = null;
+let LAYER_TO = null; const LAYER_DEFER = [];
 function layerGo(depth) {
   if (depth < 0 || depth >= LAYERS.length) return;
   if (LAYER_TO !== null && LAYER_TO <= depth) return;
@@ -555,7 +569,10 @@ window.addEventListener('popstate', e => {
   try { while (LAYERS.length > d) { const l = LAYERS.pop(); try { l.close(); } catch (er) { console.error(er); } } }
   finally {
     setTimeout(() => { LAYER_POP = false; }, 0);
-    if (LAYER_DEFER && LAYER_TO === null) { const f = LAYER_DEFER; LAYER_DEFER = null; setTimeout(f, 200); }
+    if (LAYER_DEFER.length && LAYER_TO === null) {
+      const q = LAYER_DEFER.splice(0);
+      setTimeout(() => { for (const f of q) f(); }, 200);
+    }
   }
 });
 // Esc: если открыт уровень — шаг назад; на основном экране Esc не перехватывается
@@ -565,6 +582,31 @@ document.addEventListener('keydown', e => {
 });
 // прокруткой управляет приложение: при «Назад» браузер не возвращает страницу туда, где открывалось окно
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+/* --- Окна из меню (Настройки, Журнал, Отчёт, Диагностика дат).
+   Каждое окно — свой уровень. Вложенное (Диагностика из Настроек, Отчёт из Журнала) открывается поверх, со стрелкой «‹».
+   «Назад», Esc, «‹» — на шаг назад; ✕ и щелчок мимо окна — закрыть все окна --- */
+const WINS = [];
+function openWin(id) {
+  const w = document.getElementById(id);
+  if (WINS.includes(id)) return;
+  const sub = WINS.length > 0;
+  w.classList.toggle('sub', sub); w.style.zIndex = 50 + WINS.length;
+  w.querySelector('.wback').hidden = !sub;
+  w.hidden = false; WINS.push(id);
+  if (id === 'winSet') thumbsInfo();
+  layerOpen('win-' + id, () => { w.hidden = true; const k = WINS.indexOf(id); if (k >= 0) WINS.splice(k, 1); });
+  w.querySelector('.wb').scrollTop = 0;
+}
+function closeWins() { if (WINS.length) layerClose('win-' + WINS[0]); }
+function initWins() {
+  for (const w of document.querySelectorAll('.win')) {
+    w.querySelector('.wx').onclick = closeWins;
+    w.querySelector('.wback').onclick = () => layerBack();
+    w.addEventListener('click', e => { if (e.target === w) closeWins(); });
+  }
+  document.getElementById('btnDiag').onclick = () => openWin('winDiag');
+}
+
 // ⓘ — короткая подсказка: щелчок показывает, «Назад»/Esc/щелчок мимо закрывают
 function initTips() {
   const pop = document.getElementById('tipPop');
@@ -584,9 +626,10 @@ function initTips() {
 // после перезагрузки страницы на записи уровня — сделать её основной
 if (history.state && history.state.fcL) history.replaceState(null, '');
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.9', APP_DATE = '28.12.2026';
+const APP_VERSION = '4.0', APP_DATE = '28.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '4.0': ['«Настройки», «Журнал» и «Отчёт для чата» — в меню ☰, открываются окном; на странице только «Папки» и «Результат»', '«Диагностика дат» — в Настройках, у допуска', '«Назад» и Esc — на шаг назад (из Отчёта — в Журнал, из Диагностики — в Настройки); ✕ и щелчок мимо окна — закрыть', 'Исправлено: если сразу после «Назад» быстро открыть два окна, второе могло не открыться'],
   '3.9': ['Телефон: открыто одно дерево — щелчок по строке A или B; после сравнения деревья сворачиваются', 'Телефон: под «Показать» — «Фильтры ▾» и поиск, остальное — в «Фильтрах»; «Закрыть все» — в меню ☰'],
   '3.8': ['Один блок «Папки»: деревья A и B, над каждым — папка, «Недавние», «⋯» и ✕; редкие способы выбора — в «⋯»', '«⋯ → Исключить подпапки…»: галочками — какие подпапки не сравнивать; выбор запоминается', 'Настройки → «Автосравнение»: при выборе папки и при возврате в окно', 'Пояснения — за значком ⓘ'],
   '3.7': ['«Назад» на телефоне и Esc на компьютере закрывают меню, списки, окна, просмотр и «Во весь экран» по одному шагу, а не выходят из приложения', 'В окне «Выбрать внутри A…» «Назад» и «‹» — на папку вверх'],
@@ -1506,7 +1549,6 @@ function closeSide(s) { clearSide(s); s.treePath = null; updateRelation(); refre
 function clearAll() {
   for (const s of sides) { clearSide(s); s.treePath = null; drawTree(s.id); }
   view.q = ''; view.collapsed.clear(); document.getElementById('search').value = '';
-  document.getElementById('reportBox').hidden = true;
   updateRelation(); refreshButtons(); log('Закрыто всё'); CMP_SHOWN = false; phoneTree('A');
 }
 
@@ -1774,10 +1816,7 @@ function addExcl() {
 /* --- Вид страницы: какие блоки показывать и в каком порядке --- */
 const BLOCKS = [
   { id: 'folders', el: 'foldersCard', name: 'Папки', fixed: true },
-  { id: 'settings', el: 'settingsCard', name: 'Настройки сравнения', fixed: true },
-  { id: 'results', el: 'resultsCard', name: 'Результат сравнения' },
-  { id: 'diag', el: 'diagCard', name: 'Диагностика дат (подбор допуска)', off: true },
-  { id: 'log', el: 'logCard', name: 'Журнал' }
+  { id: 'results', el: 'resultsCard', name: 'Результат сравнения', fixed: true }
 ];
 function defaultLayout() { return BLOCKS.map(b => ({ id: b.id, on: !b.off })); }
 function normLayout() {
@@ -1800,30 +1839,8 @@ function applyLayout() {
     el.hidden = !x.on;
   }
 }
-function renderLayout() {
-  const box = document.getElementById('layoutList');
-  const L = settings.layout;
-  box.innerHTML = L.map((x, i) => {
-    const b = BLOCKS.find(y => y.id === x.id);
-    return `<div class="excl-item${x.on ? '' : ' off'}" data-i="${i}">
-      <input type="checkbox" ${x.on ? 'checked' : ''} ${b.fixed ? 'disabled title="Всегда показывается"' : ''}>
-      <span style="flex:1">${esc(b.name)}</span>
-      <button class="small" data-mv="-1" ${i === 0 ? 'disabled' : ''} title="Выше">↑</button>
-      <button class="small" data-mv="1" ${i === L.length - 1 ? 'disabled' : ''} title="Ниже">↓</button></div>`;
-  }).join('');
-  box.querySelectorAll('.excl-item').forEach(row => {
-    const i = +row.dataset.i;
-    row.querySelector('input').onchange = e => { L[i].on = e.target.checked; saveSettings(); applyLayout(); renderLayout(); };
-    row.querySelectorAll('[data-mv]').forEach(bt => bt.onclick = () => {
-      const j = i + +bt.dataset.mv; if (j < 0 || j >= L.length) return;
-      [L[i], L[j]] = [L[j], L[i]]; saveSettings(); applyLayout(); renderLayout();
-    });
-  });
-}
-
 function initSettingsUI() {
-  applyLayout(); renderLayout();
-  document.getElementById('layoutReset').onclick = () => { settings.layout = defaultLayout(); saveSettings(); applyLayout(); renderLayout(); };
+  applyLayout();
   const $ = id => document.getElementById(id);
   $('cSize').checked = settings.size; $('cDate').checked = settings.date; $('cTol').value = settings.tol;
   $('cAutoPick').checked = !!settings.autoPick; $('cAutoBack').checked = !!settings.autoBack;
@@ -2694,7 +2711,6 @@ async function openPreview(i) {
 }
 function initThumbsUI() {
   document.getElementById('thClear').onclick = clearThumbs;
-  document.getElementById('settingsCard').addEventListener('toggle', e => { if (e.target.open) thumbsInfo(); });
   document.getElementById('pvClose').onclick = closePreview;
   document.getElementById('pvPrev').onclick = () => pvStep(-1);
   document.getElementById('pvNext').onclick = () => pvStep(1);
@@ -2877,11 +2893,12 @@ function setupMenu() {
   };
   menu.onclick = e => {
     const k = e.target.closest('[data-m]'); if (!k) return;
+    const w = { set: 'winSet', log: 'winLog' }[k.dataset.m];
+    if (w) { openWin(w); return; }
+    if (k.dataset.m === 'rep') { showReport(); return; }
     layerClose('menu');
     if (k.dataset.m === 'up') checkUpdate();
-    if (k.dataset.m === 'rep') showReport(true);
     if (k.dataset.m === 'clear') { const b = document.getElementById('btnClear'); if (!b.disabled) b.click(); }
-    if (k.dataset.m === 'set') { const c = document.getElementById('settingsCard'); c.open = true; c.scrollIntoView({ block: 'start' }); }
   };
   document.addEventListener('click', e => { if (!menu.hidden && layerIs('menu') && !menu.contains(e.target)) layerClose('menu'); });
 }
@@ -2926,22 +2943,19 @@ document.addEventListener('click', e => {
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 document.getElementById('btnCompare').onclick = scanAndCompare;
-// Отчёт для чата — в блоке «Журнал» (и из меню ☰); при открытии из меню блок показывается, даже если скрыт в «Виде страницы»
-function showReport(scroll) {
-  const card = document.getElementById('logCard');
-  card.hidden = false; card.open = true;
-  document.getElementById('reportBox').hidden = false;
+// Отчёт для чата — окно (из меню ☰ или из «Журнала» — тогда вложенное, «‹» возвращает в журнал)
+function showReport() {
   document.getElementById('reportText').value = buildReport();
   document.getElementById('copyState').textContent = '';
-  if (scroll) card.scrollIntoView({ block: 'start' });
+  openWin('winRep');
 }
-document.getElementById('btnReport').onclick = () => showReport(false);
-document.getElementById('btnReportClose').onclick = () => { document.getElementById('reportBox').hidden = true; };
+document.getElementById('btnReport').onclick = () => showReport();
 document.getElementById('btnCopy').onclick = copyReport;
 document.getElementById('verLabel').textContent = APP_VERSION;
 initSettingsUI();
 initResultsUI();
 initPhoneTrees();
+initWins();
 initTips();
 initExcl();
 initFilterBar();

@@ -57,7 +57,7 @@ const B = [
   check(await p.locator('#vcontent .vr.t').count() === 6 && await p.$eval('.chip.del', e => e.classList.contains('off')), 'скрытая плашка «Только в A» запоминается');
   await p.click('.chip.del'); await p.waitForTimeout(100);
   console.log('Строго по пути');
-  await p.click('#settingsCard summary'); await p.check('input[name="cMatch"][value="path"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => openWin('winSet')); await p.check('input[name="cMatch"][value="path"]'); await p.evaluate(() => closeWins()); await p.waitForTimeout(400);
   c = await counts();
   check(c.same === 1 && c.new === 5 && c.del === 8, 'строго по пути: совпал 1, только в B 5, только в A 8');
   const hint = await p.textContent('#resMsg') + await p.evaluate(() => document.getElementById('summary').textContent + ' ' + [...document.querySelectorAll('#summary [data-tip]')].map(e => e.dataset.tip).join(' '));

@@ -85,6 +85,7 @@ const pick = (p, e) => p.click(`#extList input[data-e="${e}"]`);
   console.log('Телефон 393');
   const m = await (await b.newContext({ viewport: { width: 393, height: 820 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true })).newPage();
   await m.goto('http://localhost:8765/'); await m.waitForTimeout(300); await setup(m); await compare(m);
+  await m.evaluate(() => document.getElementById('resultsCard').classList.add('filt'));   // «Фильтры ▾» раскрыты
   await m.click('#extBtn');
   check(await m.evaluate(() => { const r = document.getElementById('extList').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth + 1 && r.right <= innerWidth + 1 && r.left >= 0; }), 'панель и список типов в пределах экрана');
   await m.$eval('#filterBar', e => e.scrollIntoView()); await m.screenshot({ path: '/home/claude/work/ctl-phone.png' });

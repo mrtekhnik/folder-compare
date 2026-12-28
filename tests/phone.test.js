@@ -23,6 +23,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
     await p.click('#menuBtn'); const mr = await p.$eval('#menu', e => e.getBoundingClientRect());
     check(mr.left >= 0 && mr.right <= vp.width, 'меню открывается в пределах экрана'); await p.click('#menuBtn');
     await p.setInputFiles('#side-A [data-f="dirinput"]', '/home/claude/work/A/Proj'); await p.setInputFiles('#side-B [data-f="dirinput"]', '/home/claude/work/B/Proj'); await p.waitForTimeout(400);
+    await p.evaluate(() => document.getElementById('resultsCard').classList.add('filt'));   // «Фильтры ▾» раскрыты
     await p.click('#viewSeg [data-v="list"]'); await p.uncheck('#stChips [data-st="same"] input'); await p.waitForTimeout(150);
     const rows = await p.$$eval('#vcontent .vr.f', els => els.slice(0, 4).map(e => { const r = e.getBoundingClientRect(); const nm = e.querySelector('.nm').getBoundingClientRect(); const st = e.querySelector('.stc').getBoundingClientRect();
       return { h: Math.round(r.height), twoLines: st.top > nm.top + 5, fits: r.right <= window.innerWidth + 1, txt: e.innerText.replace(/\s+/g, ' ') }; }));
@@ -30,7 +31,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
     check(rows.length > 0 && rows.every(r => r.h === 52 && r.twoLines && r.fits), 'строки таблицы в два яруса (имя / статус, размеры, разница), в пределах экрана');
     check(await noHScroll(), 'после сравнения нет горизонтальной прокрутки');
     await p.$eval('#resultsCard', e => e.scrollIntoView()); await p.screenshot({ path: '/home/claude/work/phone-' + vp.width + '-res.png' });
-    await p.click('#settingsCard summary'); await p.waitForTimeout(100);
+    await p.evaluate(() => openWin('winSet')); await p.waitForTimeout(100);
     check(await noHScroll(), 'настройки открыты — нет горизонтальной прокрутки');
     await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: '/home/claude/work/phone-' + vp.width + '-top.png' });
     check(errs.length === 0, 'ошибок нет' + (errs.length ? ': ' + errs : ''));
@@ -41,7 +42,7 @@ let fails = 0; const check = (c, m) => { console.log((c ? '  OK   ' : '  FAIL ')
   const p = await b.newPage({ viewport: { width: 1400, height: 900 } }); await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
   check((await p.textContent('#menuBtn')).includes('Меню'), 'на ПК кнопка «☰ Меню» с подписью');
   await p.setInputFiles('#side-A [data-f="dirinput"]', '/home/claude/work/A/Proj'); await p.setInputFiles('#side-B [data-f="dirinput"]', '/home/claude/work/B/Proj'); await p.waitForTimeout(300);
-  await p.click('#viewSeg [data-v="list"]'); await p.waitForTimeout(100);
+  await p.evaluate(() => document.getElementById('resultsCard').classList.add('filt')); await p.click('#viewSeg [data-v="list"]'); await p.waitForTimeout(100);
   check(await p.isVisible('.vhead.h1'), 'на ПК заголовок таблицы виден');
   check(await p.$eval('#vcontent .vr.f', e => Math.round(e.getBoundingClientRect().height)) === 28, 'на ПК строки в одну линию (28 px)');
   check(await p.isVisible('#vcontent .vr.f .da'), 'на ПК даты A и B показаны');
