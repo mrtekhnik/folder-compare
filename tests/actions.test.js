@@ -40,7 +40,7 @@ const feed = p => p.evaluate(() => {
   console.log('Телефон 393');
   const m = await (await b.newContext({ viewport: { width: 393, height: 820 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true })).newPage();
   await m.goto('http://localhost:8765/'); await m.waitForTimeout(300);
-  const ph = await m.evaluate(() => { const c = document.getElementById('btnCompare').getBoundingClientRect(), x = document.getElementById('btnClear').getBoundingClientRect(); return [document.documentElement.scrollWidth, innerWidth, c.left, c.right, c.top, x.top]; }); console.log('       ', ph.join(' ')); check(ph[0] <= ph[1] + 1 && ph[3] <= ph[1] && ph[5] > ph[4], 'на телефоне кнопки друг под другом, без горизонтальной прокрутки');
+  const ph = await m.evaluate(() => { const c = document.getElementById('btnCompare').getBoundingClientRect(), x = document.getElementById('btnClear').getBoundingClientRect(); return [document.documentElement.scrollWidth, innerWidth, c.left, c.right, c.top, x.top]; }); console.log('       ', ph.join(' ')); check(ph[0] <= ph[1] + 1 && ph[3] <= ph[1] && ph[5] === 0, 'на телефоне «Сравнить» в пределах экрана, «Закрыть все» — в меню ☰, без горизонтальной прокрутки');
   await b.close();
   console.log(fails ? `\nИТОГ: FAIL ${fails}` : '\nИТОГ: всё прошло'); process.exit(fails ? 1 : 0);
 })();

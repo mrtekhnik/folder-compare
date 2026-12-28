@@ -28,7 +28,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
   console.log('       ', JSON.stringify(lay));
   check(lay.inside && lay.sameRow, 'деревья A и B рядом и кнопка «Сканировать и сравнить» — в одном блоке «Папки»');
   check(lay.head === 'A|не выбрана|Недавние ▾|⋯|✕', 'шапка A: «A · не выбрана · Недавние ▾ · ⋯ · ✕»');
-  check(lay.ver === '3.8', 'в шапке приложения только номер версии (без «этап 1»)');
+  check(lay.ver === '3.9', 'в шапке приложения только номер версии (без «этап 1»)');
   check(lay.hints === 0 && await p.isVisible('#foldersCard .fhead button.info'), 'длинных пояснений в блоке нет — значок ⓘ');
   await p.click('#foldersCard .fhead button.info'); await p.waitForTimeout(150);
   check(await p.isVisible('#tipPop') && (await p.textContent('#tipPop')).includes('Проводника'), 'ⓘ показывает подсказку (про перетаскивание из Проводника)');

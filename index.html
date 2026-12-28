@@ -268,7 +268,28 @@ table.diag td,table.diag th{border-bottom:1px solid var(--line);padding:3px 10px
 table.diag td.num{text-align:right}
 
 /* ===== Телефон (узкий экран) ===== */
+@media (min-width: 641px) { .ph-only{display:none !important} }
 @media (max-width: 640px) {
+  /* Папки: открыто одно дерево (строка A или B — щелчок), после сравнения — свёрнуты */
+  .pane .ph{cursor:pointer}
+  .pane .ph .lt{display:none}
+  .pane .ph .dd > button, .pane .ph > button{min-width:34px}
+  #sides .pane > .tcol, #sides .pane > .exclbar, #sides .pane > .pf{display:none}
+  #sides .pane{border-radius:8px}
+  #sides .pane .ph{border-bottom:0;border-radius:8px}
+  #sides.show-A #side-A > .tcol, #sides.show-B #side-B > .tcol{display:flex}
+  #sides.show-A #side-A > .exclbar:not([hidden]), #sides.show-B #side-B > .exclbar:not([hidden]){display:flex}
+  #sides.show-A #side-A > .pf, #sides.show-B #side-B > .pf{display:block}
+  #sides.show-A #side-A, #sides.show-B #side-B{border-color:var(--accent)}
+  #sides.show-A #side-A .ph, #sides.show-B #side-B .ph{background:#eff6ff;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+  .trees{gap:6px}
+  #btnClear{display:none}
+  /* Результат: под «Показать» — «Фильтры ▾» и поиск, остальное — в «Фильтрах» */
+  #resultsCard:not(.filt) #filterBar > :not(#stChips):not(.ctl-l),
+  #resultsCard:not(.filt) #viewBar > :not(#btnFilt):not(#search){display:none !important}
+  #viewBar #btnFilt{order:-2}
+  #viewBar #search{order:-1;flex:1;width:auto !important;min-width:0}
+  #resultsCard.filt #btnFilt{background:var(--accent);border-color:var(--accent);color:#fff}
   body{font-size:15px}
   header{padding:8px 10px;gap:8px;flex-wrap:nowrap}
   header h1{font-size:16px;white-space:nowrap}
@@ -355,6 +376,7 @@ table.diag td.num{text-align:right}
   <div id="menu" hidden>
     <button data-m="set">Настройки</button>
     <button data-m="rep">Отчёт для чата</button>
+    <button data-m="clear" class="ph-only">Закрыть все</button>
     <button data-m="up">Проверить обновления</button>
     <div class="menu-foot" id="menuFoot"></div>
   </div>
@@ -444,6 +466,7 @@ table.diag td.num{text-align:right}
       <span class="ctl-g" title="Учитывать файлы во вложенных папках (подпапках)">Подпапки: <label><input type="checkbox" id="subA"> A</label> <label><input type="checkbox" id="subB"> B</label></span>
     </div>
     <div class="row ctl" id="viewBar" hidden>
+      <button class="small ph-only" id="btnFilt" title="Типы, подпапки, группы, вид, миниатюры">Фильтры ▾</button>
       <span class="seg" id="viewSeg" title="Вид результата"><button data-v="two">Две панели</button><button data-v="list">Список</button></span>
       <span title="Как собирать файлы в группы: по папкам A, по папкам B, по паре папок A и B или общим списком">Группы: <span class="seg" id="groupSeg"><button data-g="a">по A</button><button data-g="b">по B</button><button data-g="ab" title="Группа — пара папок: слева папка в A, справа папка в B">A и B</button><button data-g="none">нет</button></span></span>
       <label title="Картинки файлов: изображения, PDF, DXF, DWG, SolidWorks, Inventor. Щелчок — крупно"><input type="checkbox" id="thumbs"> Миниатюры</label>
@@ -561,9 +584,10 @@ function initTips() {
 // после перезагрузки страницы на записи уровня — сделать её основной
 if (history.state && history.state.fcL) history.replaceState(null, '');
 // ВАЖНО: при каждой публикации увеличивать APP_VERSION здесь и VERSION в sw.js вместе.
-const APP_VERSION = '3.8', APP_DATE = '28.12.2026';
+const APP_VERSION = '3.9', APP_DATE = '28.12.2026';
 // Что нового в каждой версии (показывается один раз после обновления).
 const CHANGES = {
+  '3.9': ['Телефон: открыто одно дерево — щелчок по строке A или B; после сравнения деревья сворачиваются', 'Телефон: под «Показать» — «Фильтры ▾» и поиск, остальное — в «Фильтрах»; «Закрыть все» — в меню ☰'],
   '3.8': ['Один блок «Папки»: деревья A и B, над каждым — папка, «Недавние», «⋯» и ✕; редкие способы выбора — в «⋯»', '«⋯ → Исключить подпапки…»: галочками — какие подпапки не сравнивать; выбор запоминается', 'Настройки → «Автосравнение»: при выборе папки и при возврате в окно', 'Пояснения — за значком ⓘ'],
   '3.7': ['«Назад» на телефоне и Esc на компьютере закрывают меню, списки, окна, просмотр и «Во весь экран» по одному шагу, а не выходят из приложения', 'В окне «Выбрать внутри A…» «Назад» и «‹» — на папку вверх'],
   '3.6': ['«Сканировать и сравнить» — по центру и шире, «Закрыть все» (бывшее «Очистить всё») — справа', '«Отчёт для чата» перенесён в блок «Журнал» и в меню ☰; у отчёта есть кнопка «Закрыть»'],
@@ -1005,7 +1029,7 @@ const launchMode = () => (window.matchMedia('(display-mode: standalone)').matche
 function sideHTML(id) {
   return `<div class="pane" id="side-${id}">
     <div class="ph"><b class="pl">${id}</b><span class="pn none" data-f="name">не выбрана</span><span class="tagin" data-f="where"></span>
-      <span class="dd"><button class="small" data-act="recent" disabled>Недавние ▾</button><div class="ddlist" data-f="recent" hidden></div></span>
+      <span class="dd"><button class="small" data-act="recent" disabled title="Недавние папки"><span class="lt">Недавние </span>▾</button><div class="ddlist" data-f="recent" hidden></div></span>
       <span class="dd"><button class="small" data-act="more" title="Ещё">⋯</button><div class="ddlist more" data-f="more" hidden>
         <button data-act="pick">Выбрать папку…</button>
         <button data-act="pick2">Через окно Windows…</button>
@@ -1339,6 +1363,7 @@ function selectFromTree(id, path) {
   settings.treeSel[id] = path; saveSettings();
   log(`${id}: выбрана в дереве — ${t.base.name}${path ? '/' + path : ''}`);
   if (EXCL_MODE[id]) layerClose('excl-' + id);
+  if (PHONE_MQ.matches && id === 'A' && !(S.B.handle || S.B.result)) phoneTree('B');
   autoAfterPick();
 }
 async function chooseBase(id) {   // id: null — общая базовая, 'A'/'B' — своя для дерева
@@ -1390,6 +1415,26 @@ function initTrees() {
   }
 }
 
+/* --- Телефон: открыто одно дерево. Щелчок по строке A/B — открыть его (повторно — свернуть);
+   после выбора A — сразу дерево B; после сравнения — оба свёрнуты --- */
+let PH_TREE = null;
+function phoneTree(id) {
+  PH_TREE = id;
+  const box = document.getElementById('sides');
+  box.classList.toggle('show-A', id === 'A'); box.classList.toggle('show-B', id === 'B');
+}
+function phoneTreeAuto() {
+  if (CMP) return phoneTree(null);
+  phoneTree(!(S.A.handle || S.A.result) ? 'A' : !(S.B.handle || S.B.result) ? 'B' : PH_TREE);
+}
+function initPhoneTrees() {
+  for (const s of sides) s.q('name').closest('.ph').addEventListener('click', e => {
+    if (e.target.closest('button, .dd')) return;
+    phoneTree(PH_TREE === s.id ? null : s.id);
+  });
+  phoneTree('A');
+}
+
 /* --- Исключение подпапок: «⋯ → Исключить подпапки…» (галочки только в этом режиме) ---
    Ключ — выбранная папка (база/путь в дереве); значение — подпапки (относительно неё), которые не сравниваются. */
 const EXCL_MODE = { A: false, B: false };
@@ -1413,6 +1458,7 @@ function setSubExcl(s, rel, off) {
 }
 async function exclModeOn(id) {
   const s = S[id], t = exclNode(s); if (!t) return;
+  if (PHONE_MQ.matches) phoneTree(id);
   EXCL_MODE[id] = true;
   s.q('exclbar').hidden = false;
   layerOpen('excl-' + id, () => { EXCL_MODE[id] = false; s.q('exclbar').hidden = true; drawTree(id); });
@@ -1461,7 +1507,7 @@ function clearAll() {
   for (const s of sides) { clearSide(s); s.treePath = null; drawTree(s.id); }
   view.q = ''; view.collapsed.clear(); document.getElementById('search').value = '';
   document.getElementById('reportBox').hidden = true;
-  updateRelation(); refreshButtons(); log('Закрыто всё');
+  updateRelation(); refreshButtons(); log('Закрыто всё'); CMP_SHOWN = false; phoneTree('A');
 }
 
 // Окно выбора Chrome. У A и B одно общее запомненное место (id 'cmp'):
@@ -1658,6 +1704,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) auto
 window.addEventListener('focus', () => autoOnReturn());
 
 async function scanAndCompare() {
+  CMP_SHOWN = false;                 // после этого сравнения деревья на телефоне свернутся
   await relPromise;
   // Сначала все разрешения (пока действует нажатие кнопки), потом обход по очереди
   for (const s of sides) if (s.handle && !(await permOrMsg(s, s.handle))) return;
@@ -1951,6 +1998,8 @@ function renderResults() {
     (st === 'chg' && na + nb ? ` <span class="nw" id="newerSum" title="Сколько изменённых новее в A и в B${c.chg - na - nb ? '; у остальных даты равны' : ''}">новее A ${num(na)} · B ${num(nb)}</span>` : '') + `</label>`).join('');
   bar.hidden = false; wrap.hidden = false;
   renderFilterBar();
+  if (PHONE_MQ.matches && !CMP_SHOWN) phoneTree(null);
+  CMP_SHOWN = true;
   document.getElementById('hA').textContent = `Слева (A): ${S.A.result.root}`;
   document.getElementById('hB').textContent = `Справа (B): ${S.B.result.root}`;
   applyViewMode();
@@ -1960,6 +2009,7 @@ function renderResults() {
 
 // Строка «Показать» над таблицей: типы файлов (выпадающий список) и подпапки
 const extLabel = e => e ? e.toUpperCase() : 'без расширения';
+let CMP_SHOWN = false;          // результат уже показан (деревья на телефоне сворачиваются один раз — после сравнения)
 function renderFilterBar() {
   document.getElementById('filterBar').hidden = false;
   document.getElementById('subA').checked = !settings.flatA;
@@ -1983,6 +2033,11 @@ function setExtOn(e, on) {
   settings.extOff = [...off]; settings.extOn = [...onS];
 }
 function initFilterBar() {
+  const card = document.getElementById('resultsCard');
+  document.getElementById('btnFilt').onclick = () => {
+    if (card.classList.contains('filt')) { layerClose('filt'); return; }
+    card.classList.add('filt'); layerOpen('filt', () => card.classList.remove('filt'));
+  };
   const list = document.getElementById('extList');
   document.getElementById('extBtn').onclick = e => {
     e.stopPropagation();
@@ -2825,6 +2880,7 @@ function setupMenu() {
     layerClose('menu');
     if (k.dataset.m === 'up') checkUpdate();
     if (k.dataset.m === 'rep') showReport(true);
+    if (k.dataset.m === 'clear') { const b = document.getElementById('btnClear'); if (!b.disabled) b.click(); }
     if (k.dataset.m === 'set') { const c = document.getElementById('settingsCard'); c.open = true; c.scrollIntoView({ block: 'start' }); }
   };
   document.addEventListener('click', e => { if (!menu.hidden && layerIs('menu') && !menu.contains(e.target)) layerClose('menu'); });
@@ -2885,6 +2941,7 @@ document.getElementById('btnCopy').onclick = copyReport;
 document.getElementById('verLabel').textContent = APP_VERSION;
 initSettingsUI();
 initResultsUI();
+initPhoneTrees();
 initTips();
 initExcl();
 initFilterBar();
